@@ -1,0 +1,22 @@
+{{--
+    Admin portal: <x-layouts.admin title="Dashboard"> ... </x-layouts.admin>
+    Moderators only see the menu items their permissions allow (super admins see all).
+--}}
+@props(['title' => null])
+
+<x-layouts.portal :title="$title" portal="Admin portal" dark>
+    <x-slot:sidebar>
+        <x-sidebar-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">Dashboard</x-sidebar-link>
+        @can('venues.moderate') <x-sidebar-link :href="route('admin.venues.index')" :active="request()->routeIs('admin.venues.*')">Venue approvals</x-sidebar-link> @endcan
+        @can('reviews.moderate') <x-sidebar-link href="#">Review reports</x-sidebar-link> @endcan
+        @can('users.manage') <x-sidebar-link href="#">Users and moderators</x-sidebar-link> @endcan
+        @can('bookings.view') <x-sidebar-link href="#">All bookings</x-sidebar-link> @endcan
+        @can('leads.manage') <x-sidebar-link href="#">Leads</x-sidebar-link> @endcan
+        @can('coupons.manage') <x-sidebar-link href="#">Coupons</x-sidebar-link> @endcan
+        @can('settings.manage') <x-sidebar-link href="#">Platform rules</x-sidebar-link> @endcan
+        @can('payouts.manage') <x-sidebar-link href="#">Owner payouts</x-sidebar-link> @endcan
+        @can('content.manage') <x-sidebar-link href="#">Pages and content</x-sidebar-link> @endcan
+    </x-slot:sidebar>
+
+    {{ $slot }}
+</x-layouts.portal>

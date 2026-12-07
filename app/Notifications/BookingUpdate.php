@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Enums\ExpiryReason;
+use App\Models\Booking;
+use App\Models\User;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+/**
+ * Email + in-app notification for a booking event.
+ * Events: requested (to owner), approved / rejected (to customer), cancelled (to owner), expired (to both).
+ */
+class BookingUpdate extends Notification
+{
+    public function __construct(public Booking $booking, public string $event) {}
+
+    public function via(User $notifiable): array
+    {
+        return ['mail', 'database'];
+    }
+
+    public function toMail(User $notifiable): MailMessage
+    {
+        $mail = (new MailMessage)
+            ->subject($this->subject($notifiable))
+            ->greeting('Hello '.$notifiable->name.',');
+
+        foreach ($this->lines($notifiable) as $line) {
+            $mail->line($line);
+        }
+
+        return $mail->action('View booking '.$this->booking->booking_code, $this->url($notifiable));
+    }
+
+    public function toArray(User $notifiable): array
+    {
+        return [
+            'booking_id' => $this->booking->id,
+            'booking_code' => $this->booking->booking_code,
+            'event' => $this->event,
+            'message' => $this->lines($notifiable)[0],
+            'url' => $this->url($notifiable),
+        ];
+    }
+
+    private function isOwner(User $notifiable): bool
+    {
+        return $notifiable->id !== $this->booking->user_id;
+    }
+
+    private function url(User $notifiable): string
+    {
+        return $this->isOwner($notifiable)
+            ? route('owner.bookings.show', $this->booking)
+            : route('bookings.show', $this->booking);
+    }
+
+    private function subject(User $notifiable): string
+    {
+        $code = $this->booking->booking_code;
+
+        return match ($this->event) {
+            'requested' => "New booking request $code",
+            'approved' => "Request $code approved – pay to confirm",
+            'rejected' => "Request $code was not accepted",
+            'cancelled' => "Request $code was cancelled",
+            'expired' => "Request $code expired",
+            default => "Update on booking $code",
+        };
+    }
+
+    /** @return string[] The first line is also the in-app message. */
+    private function lines(User $notifiable): array
+    {
+        $b = $this->booking;
+        $space = $b->space->name.' at '.$b->venue->name;
+        $when = $b->whenLabel();
+
+        return match ($this->event) {
+            'requested' => [
+                "{$b->customer->name} requested $space on $when for {$b->guest_count} guests.",
+                'Total '.taka($b->total_price).', down payment '.taka($b->down_payment_amount).'.',
+                'Please approve or reject it by '.$b->respond_by->format('j M, g:i A').', or it expires.',
+            ],
+            'approved' => [
+                "Good news: {$b->venue->name} approved your request for $space on $when.",
+                'Pay the down payment of '.taka($b->amount_paid_online).' by '.$b->pay_by->format('j M, g:i A').' to confirm the booking.',
+            ],
+            'rejected' => [
+                "{$b->venue->name} could not accept your request for $space on $when.",
+                'Reason: '.$b->rejection_reason,
+                'The date is free again. You can look for another venue.',
+            ],
+            'cancelled' => [
+                "{$b->customer->name} cancelled the request for $space on $when.",
+                'The date is free again.',
+            ],
+            'expired' => $this->isOwner($notifiable)
+                ? [
+                    "The request for $space on $when expired.",
+                    $b->expiry_reason === ExpiryReason::OwnerNoResponse
+                        ? 'It was not answered within the time limit. The date is free again.'
+                        : 'The customer did not pay the down payment in time. The date is free again.',
+                ]
+                : [
+                    "Your request for $space on $when expired.",
+                    $b->expiry_reason?->label().'. You can send a new request.',
+                ],
+            default => ["Booking {$b->booking_code} was updated."],
+        };
+    }
+}

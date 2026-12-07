@@ -1,0 +1,72 @@
+{{--
+    Booking details, amounts and history. Used by the customer and owner booking pages.
+    @include('bookings._details', ['booking' => $booking, 'forOwner' => true])
+--}}
+@php($forOwner ??= false)
+
+<x-card title="Booking">
+    <dl class="grid gap-3 text-sm sm:grid-cols-2">
+        <div><dt class="text-xs font-semibold text-zinc-500">Venue</dt><dd>{{ $booking->venue->name }} · {{ $booking->space->name }}</dd></div>
+        <div><dt class="text-xs font-semibold text-zinc-500">When</dt><dd>{{ $booking->whenLabel() }}</dd></div>
+        <div><dt class="text-xs font-semibold text-zinc-500">Guests</dt><dd>{{ number_format($booking->guest_count) }}</dd></div>
+        <div><dt class="text-xs font-semibold text-zinc-500">Event</dt><dd>{{ App\Models\CustomerPreset::EVENT_TYPES[$booking->event_type] ?? '—' }}</dd></div>
+        @if ($booking->customer_note)
+            <div class="sm:col-span-2"><dt class="text-xs font-semibold text-zinc-500">Message from the customer</dt><dd class="whitespace-pre-line">{{ $booking->customer_note }}</dd></div>
+        @endif
+        @if ($booking->rejection_reason)
+            <div class="sm:col-span-2"><dt class="text-xs font-semibold text-zinc-500">Reason for rejection</dt><dd>{{ $booking->rejection_reason }}</dd></div>
+        @endif
+        @if ($booking->cancellation_reason)
+            <div class="sm:col-span-2"><dt class="text-xs font-semibold text-zinc-500">Reason for cancelling</dt><dd>{{ $booking->cancellation_reason }}</dd></div>
+        @endif
+        @if ($booking->expiry_reason)
+            <div class="sm:col-span-2"><dt class="text-xs font-semibold text-zinc-500">Why it expired</dt><dd>{{ $booking->expiry_reason->label() }}</dd></div>
+        @endif
+    </dl>
+</x-card>
+
+<x-card title="Amounts">
+    @php($units = rtrim(rtrim((string) $booking->billable_units, '0'), '.'))
+    <dl class="space-y-2 text-sm">
+        <div class="flex justify-between gap-4">
+            <dt class="text-zinc-600">
+                {{ taka($booking->unit_price) }}{{ $booking->slot_id ? ' / slot' : ($booking->is_full_day ? ' / day' : ' × '.$units.' h') }}
+                @if ($booking->is_weekend) (weekend price) @endif
+            </dt>
+            <dd class="font-semibold">{{ taka($booking->total_price) }}</dd>
+        </div>
+        <div class="flex justify-between gap-4"><dt class="text-zinc-600">Down payment, paid online</dt><dd>{{ taka($booking->down_payment_amount) }}</dd></div>
+        @if ((float) $booking->coupon_discount > 0)
+            <div class="flex justify-between gap-4"><dt class="text-zinc-600">Coupon (paid by {{ config('app.name') }})</dt><dd>−{{ taka($booking->coupon_discount) }}</dd></div>
+        @endif
+        <div class="flex justify-between gap-4">
+            <dt class="text-zinc-600">Rest, paid at the venue</dt>
+            <dd>{{ taka($booking->balance_due_at_venue) }} @if ($booking->balance_status === 'paid') <span class="text-xs text-zinc-500">(paid)</span> @endif</dd>
+        </div>
+
+        @if ($forOwner)
+            <div class="mt-3 border-t border-zinc-200 pt-3"></div>
+            <div class="flex justify-between gap-4"><dt class="text-zinc-600">You receive from {{ config('app.name') }} (the down payment)</dt><dd>{{ taka($booking->owner_payout_amount) }}</dd></div>
+            <div class="flex justify-between gap-4">
+                <dt class="text-zinc-600">Commission you pay after the event ({{ rtrim(rtrim((string) $booking->commission_rate, '0'), '.') }}% of the total)</dt>
+                <dd>{{ taka($booking->commission_amount) }}</dd>
+            </div>
+        @else
+            <div class="mt-3 border-t border-zinc-200 pt-3"></div>
+            <div class="flex justify-between gap-4"><dt class="font-semibold">To pay online</dt><dd class="font-semibold">{{ taka($booking->amount_paid_online) }}</dd></div>
+        @endif
+    </dl>
+</x-card>
+
+<x-card title="History">
+    <ol class="space-y-3 text-sm">
+        @foreach ($booking->histories as $history)
+            <li>
+                <span class="font-semibold">{{ $history->label() }}</span>
+                @if ($history->changedBy) by {{ $history->changedBy->id === $booking->user_id ? 'customer' : $history->changedBy->name }} @endif
+                <span class="block text-xs text-zinc-500">{{ $history->created_at->format('j M Y, g:i A') }}</span>
+                @if ($history->note) <span class="block text-xs text-zinc-600">{{ $history->note }}</span> @endif
+            </li>
+        @endforeach
+    </ol>
+</x-card>

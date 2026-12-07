@@ -1,0 +1,33 @@
+<x-layouts.admin title="Platform overview">
+    <h1 class="mb-6 text-2xl font-bold sm:text-3xl">Platform overview</h1>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+        <x-card title="Needs your attention">
+            <ul class="divide-y divide-zinc-200 text-sm">
+                @if ($pendingVenues !== null)
+                    <li class="flex items-center justify-between gap-4 py-3">
+                        <span><strong>{{ $pendingVenues }} {{ Str::plural('venue', $pendingVenues) }}</strong> waiting for approval</span>
+                        <x-button :href="route('admin.venues.index')" variant="secondary" size="sm">Review</x-button>
+                    </li>
+                @endif
+            </ul>
+            @if ($pendingVenues === null)
+                <p class="text-sm text-zinc-600">Nothing for you here yet.</p>
+            @endif
+        </x-card>
+
+        <x-card title="Your access">
+            @if (auth()->user()->isSuperAdmin())
+                <p class="text-sm text-zinc-600">You are a super admin and can do everything.</p>
+            @elseif ($granted->isEmpty())
+                <p class="text-sm text-zinc-600">You don't have any permissions yet. Ask a super admin to grant them.</p>
+            @else
+                <ul class="list-disc space-y-1 pl-5 text-sm">
+                    @foreach ($granted as [$label])
+                        <li>{{ $label }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        </x-card>
+    </div>
+</x-layouts.admin>

@@ -1,0 +1,112 @@
+<?php
+
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Owner;
+use App\Http\Controllers\PresetController;
+use App\Http\Controllers\VenueController;
+use App\Http\Controllers\WishlistController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Public site: search, venue page, preset (visitors keep their preset in the browser)
+*/
+Route::get('/', HomeController::class)->name('home');
+Route::get('venues/{venue:slug}', [VenueController::class, 'show'])->name('venues.show');
+Route::get('preset', [PresetController::class, 'edit'])->name('preset.edit');
+
+Route::middleware(['auth', 'role:customer'])->group(function () {
+    Route::get('venues/{venue:slug}/book', [BookingController::class, 'create'])->name('bookings.create');
+    Route::post('venues/{venue:slug}/book', [BookingController::class, 'store'])->middleware('throttle:10,1')->name('bookings.store');
+    Route::get('my-bookings', [BookingController::class, 'index'])->name('bookings.index');
+    Route::get('my-bookings/{booking:booking_code}', [BookingController::class, 'show'])->name('bookings.show');
+    Route::post('my-bookings/{booking:booking_code}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+
+    Route::get('wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
+    Route::post('venues/{venue:slug}/wishlist', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
+
+    Route::put('preset', [PresetController::class, 'update'])->name('preset.update');
+    Route::patch('preset/toggle', [PresetController::class, 'toggle'])->name('preset.toggle');
+    Route::delete('preset', [PresetController::class, 'destroy'])->name('preset.destroy');
+});
+
+/*
+| Authentication
+*/
+Route::middleware('guest')->group(function () {
+    Route::get('login', [LoginController::class, 'create'])->name('login');
+    Route::post('login', [LoginController::class, 'store']);
+    Route::get('register', [RegisterController::class, 'create'])->name('register');
+    Route::post('register', [RegisterController::class, 'store']);
+
+    Route::get('forgot-password', [PasswordResetController::class, 'create'])->name('password.request');
+    Route::post('forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:6,1')->name('password.email');
+    Route::get('reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('reset-password', [PasswordResetController::class, 'update'])->name('password.store');
+
+    Route::match(['get', 'post'], 'auth/google/redirect', [GoogleController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('verify-email', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('verify-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:6,1')->name('verification.send');
+});
+
+/*
+| Owner portal (venue owners must verify their email first)
+*/
+Route::middleware(['auth', 'verified', 'role:owner'])->prefix('owner')->name('owner.')->group(function () {
+    Route::get('/', Owner\DashboardController::class)->name('dashboard');
+
+    Route::get('profile', [Owner\ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('profile', [Owner\ProfileController::class, 'update'])->name('profile.update');
+
+    Route::resource('venues', Owner\VenueController::class)->except('show');
+
+    Route::get('bookings', [Owner\BookingController::class, 'index'])->name('bookings.index');
+    Route::get('bookings/{booking:booking_code}', [Owner\BookingController::class, 'show'])->name('bookings.show');
+    Route::post('bookings/{booking:booking_code}/approve', [Owner\BookingController::class, 'approve'])->name('bookings.approve');
+    Route::post('bookings/{booking:booking_code}/reject', [Owner\BookingController::class, 'reject'])->name('bookings.reject');
+    Route::post('bookings/{booking:booking_code}/balance-paid', [Owner\BookingController::class, 'balancePaid'])->name('bookings.balance-paid');
+
+    Route::get('calendar', [Owner\AvailabilityController::class, 'index'])->name('calendar');
+    Route::post('calendar/blocks', [Owner\AvailabilityController::class, 'store'])->name('blocks.store');
+    Route::delete('calendar/blocks/{block}', [Owner\AvailabilityController::class, 'destroy'])->name('blocks.destroy');
+
+    // scopeBindings: a space or media id in the URL must belong to the venue in the URL.
+    Route::scopeBindings()->group(function () {
+        Route::resource('venues.spaces', Owner\SpaceController::class)->except(['index', 'show']);
+
+        Route::post('venues/{venue}/media', [Owner\VenueMediaController::class, 'store'])->name('venues.media.store');
+        Route::patch('venues/{venue}/media/{media}/cover', [Owner\VenueMediaController::class, 'cover'])->name('venues.media.cover');
+        Route::delete('venues/{venue}/media/{media}', [Owner\VenueMediaController::class, 'destroy'])->name('venues.media.destroy');
+    });
+});
+
+/*
+| Admin portal (super admins and moderators; each page also checks its permission)
+*/
+Route::middleware(['auth', 'role:moderator,super_admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', Admin\DashboardController::class)->name('dashboard');
+
+    Route::middleware('can:venues.moderate')->controller(Admin\VenueApprovalController::class)->group(function () {
+        Route::get('venues', 'index')->name('venues.index');
+        Route::get('venues/{venue}', 'show')->name('venues.show');
+        Route::post('venues/{venue}/approve', 'approve')->name('venues.approve');
+        Route::post('venues/{venue}/reject', 'reject')->name('venues.reject');
+        Route::post('venues/{venue}/suspend', 'suspend')->name('venues.suspend');
+        Route::post('venues/{venue}/reactivate', 'reactivate')->name('venues.reactivate');
+    });
+});
