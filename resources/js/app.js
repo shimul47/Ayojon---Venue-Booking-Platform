@@ -8,6 +8,7 @@ import { initCopyButtons } from './ui/copy';
 import { initWishlist } from './ui/wishlist';
 import { initPreset } from './ui/preset';
 import { initBookingEstimate } from './ui/booking-estimate';
+import { initChat } from './ui/chat';
 
 initBackHistoryGuard(); // must run before the page is shown, not on DOMContentLoaded
 
@@ -21,4 +22,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initWishlist();
     initPreset();
     initBookingEstimate();
+    initChat();
 });

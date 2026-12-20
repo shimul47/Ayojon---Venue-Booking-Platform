@@ -179,7 +179,10 @@ class Booking extends Model
     {
         return DB::transaction(function () use ($note): bool {
             $changed = $this->transition(BookingStatus::Confirmed, [BookingStatus::Approved], null, $note, ['confirmed_at' => now()]);
-            $changed && Payout::createFor($this);
+            if ($changed) {
+                Payout::createFor($this);
+                Lead::booked($this);
+            }
 
             return $changed;
         });

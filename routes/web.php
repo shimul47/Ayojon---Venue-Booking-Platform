@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\Owner;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PresetController;
@@ -37,12 +38,24 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
 
     Route::post('my-bookings/{booking:booking_code}/review', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('bookings.review');
 
+    Route::get('venues/{venue:slug}/message', [MessageController::class, 'startAsCustomer'])->name('messages.start');
+    Route::post('venues/{venue:slug}/message', [MessageController::class, 'sendAsCustomer'])->middleware('throttle:messages');
+
     Route::get('wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
     Route::post('venues/{venue:slug}/wishlist', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
 
     Route::put('preset', [PresetController::class, 'update'])->name('preset.update');
     Route::patch('preset/toggle', [PresetController::class, 'toggle'])->name('preset.toggle');
     Route::delete('preset', [PresetController::class, 'destroy'])->name('preset.destroy');
+});
+
+/*
+| Messages between customers and owners
+*/
+Route::middleware(['auth', 'role:customer,owner'])->prefix('messages')->name('messages.')->controller(MessageController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('{conversation}', 'show')->name('show');
+    Route::post('{conversation}', 'reply')->middleware('throttle:messages')->name('reply');
 });
 
 /*
@@ -99,6 +112,14 @@ Route::middleware(['auth', 'verified', 'role:owner'])->prefix('owner')->name('ow
     Route::post('bookings/{booking:booking_code}/reject', [Owner\BookingController::class, 'reject'])->name('bookings.reject');
     Route::post('bookings/{booking:booking_code}/balance-paid', [Owner\BookingController::class, 'balancePaid'])->name('bookings.balance-paid');
 
+    Route::get('bookings/{booking:booking_code}/message', [MessageController::class, 'startAsOwner'])->name('bookings.message');
+    Route::post('bookings/{booking:booking_code}/message', [MessageController::class, 'sendAsOwner'])->middleware('throttle:messages');
+
+    Route::get('leads', [Owner\LeadController::class, 'index'])->name('leads.index');
+    Route::get('leads/{lead}', [Owner\LeadController::class, 'show'])->name('leads.show');
+    Route::put('leads/{lead}', [Owner\LeadController::class, 'update'])->name('leads.update');
+    Route::post('leads/{lead}/notes', [Owner\LeadController::class, 'note'])->name('leads.note');
+
     Route::get('calendar', [Owner\AvailabilityController::class, 'index'])->name('calendar');
     Route::post('calendar/blocks', [Owner\AvailabilityController::class, 'store'])->name('blocks.store');
     Route::delete('calendar/blocks/{block}', [Owner\AvailabilityController::class, 'destroy'])->name('blocks.destroy');
@@ -154,6 +175,16 @@ Route::middleware(['auth', 'role:moderator,super_admin'])->prefix('admin')->name
         Route::post('{review}/keep', 'keep')->name('keep');
         Route::post('{review}/remove', 'remove')->name('remove');
         Route::post('{review}/restore', 'restore')->name('restore');
+    });
+
+    Route::middleware('can:leads.manage')->controller(Admin\LeadController::class)->prefix('leads')->name('leads.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('create', 'create')->name('create');
+        Route::get('owners', 'owners')->name('owners');
+        Route::post('/', 'store')->name('store');
+        Route::get('{prospect}', 'show')->name('show');
+        Route::put('{prospect}', 'update')->name('update');
+        Route::post('{prospect}/notes', 'note')->name('note');
     });
 
     Route::resource('coupons', Admin\CouponController::class)->except(['show', 'destroy'])->middleware('can:coupons.manage');

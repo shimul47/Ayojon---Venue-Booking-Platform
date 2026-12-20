@@ -27,6 +27,13 @@
         </div>
     @endif
 
+    @if ($newLeads || $followUps)
+        <div role="status" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-300 bg-white px-4 py-3 text-sm">
+            <span>{{ collect([$newLeads ? $newLeads.' new '.Str::plural('lead', $newLeads) : null, $followUps ? $followUps.' to follow up now' : null])->filter()->implode(', ') }}.</span>
+            <x-button :href="route('owner.leads.index', $newLeads ? [] : ['tab' => 'due'])" variant="secondary" size="sm">Open leads</x-button>
+        </div>
+    @endif
+
     <x-card>
         <p class="text-sm text-zinc-600">Your earnings and reports will appear here (Phase 14).</p>
     </x-card>

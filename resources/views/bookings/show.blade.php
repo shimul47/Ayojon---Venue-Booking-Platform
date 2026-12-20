@@ -142,7 +142,10 @@
                 <p class="text-sm text-zinc-600">{{ $booking->venue->address }}, {{ $booking->venue->city->name }}</p>
                 @php($phone = $booking->venue->contact_phone ?? $booking->venue->owner->ownerProfile?->business_phone)
                 @if ($phone) <p class="mt-2 text-sm"><a href="tel:{{ $phone }}" class="underline underline-offset-4">{{ $phone }}</a></p> @endif
-                <a href="{{ route('venues.show', $booking->venue) }}" class="mt-2 inline-block text-sm underline underline-offset-4">Venue page</a>
+                <p class="mt-2 flex flex-wrap gap-4 text-sm">
+                    <a href="{{ route('venues.show', $booking->venue) }}" class="underline underline-offset-4">Venue page</a>
+                    <a href="{{ route('messages.start', ['venue' => $booking->venue, 'booking' => $booking->id]) }}" class="underline underline-offset-4">Message the owner</a>
+                </p>
             </x-card>
         </aside>
     </div>

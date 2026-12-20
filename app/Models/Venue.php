@@ -154,6 +154,7 @@ class Venue extends Model
     public function approve(User $admin): void
     {
         $this->moderate(VenueStatus::Approved, $admin, from: [VenueStatus::Pending], action: 'venue.approved');
+        Prospect::venuePublished($this);
     }
 
     public function reject(User $admin, string $reason): void

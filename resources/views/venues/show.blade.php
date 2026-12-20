@@ -245,9 +245,12 @@
                             <div><dt class="text-xs font-semibold text-zinc-500">Email</dt><dd><a href="mailto:{{ $venue->contact_email }}" class="underline underline-offset-4">{{ $venue->contact_email }}</a></dd></div>
                         @endif
                     </dl>
+                    @if (auth()->user()->isCustomer() && $venue->isPubliclyVisible())
+                        <x-button :href="route('messages.start', $venue)" variant="secondary" class="mt-4 w-full">Message the owner</x-button>
+                    @endif
                 @else
                     <p class="mt-4 text-sm text-zinc-600">
-                        <a href="{{ route('login') }}" class="font-semibold underline underline-offset-4">Log in</a> to see the owner's contact details.
+                        <a href="{{ route('login') }}" class="font-semibold underline underline-offset-4">Log in</a> to see the owner's contact details and send them a message.
                     </p>
                 @endauth
             </x-card>

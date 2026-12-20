@@ -16,6 +16,12 @@
                         <x-button :href="route('admin.reviews.index')" variant="secondary" size="sm">Open</x-button>
                     </li>
                 @endif
+                @if ($newProspects !== null)
+                    <li class="flex items-center justify-between gap-4 py-3">
+                        <span><strong>{{ $newProspects }} new {{ Str::plural('lead', $newProspects) }}</strong> without a published venue</span>
+                        <x-button :href="route('admin.leads.index')" variant="secondary" size="sm">Open</x-button>
+                    </li>
+                @endif
                 @if ($paymentsToCheck !== null)
                     <li class="flex items-center justify-between gap-4 py-3">
                         <span><strong>{{ $paymentsToCheck }} {{ Str::plural('payment', $paymentsToCheck) }}</strong> to check</span>
@@ -33,7 +39,7 @@
                     </li>
                 @endif
             </ul>
-            @if ($pendingVenues === null && $reportedReviews === null && $paymentsToCheck === null && $readyPayouts === null)
+            @if ($pendingVenues === null && $reportedReviews === null && $newProspects === null && $paymentsToCheck === null && $readyPayouts === null)
                 <p class="text-sm text-zinc-600">Nothing for you here yet.</p>
             @endif
         </x-card>

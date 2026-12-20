@@ -64,6 +64,7 @@
                         <p class="text-xs text-zinc-500">Contact details are shown after you approve.</p>
                     @endif
                 </dl>
+                <x-button :href="route('owner.bookings.message', $booking)" variant="secondary" class="mt-4 w-full">Message the customer</x-button>
             </x-card>
         </aside>
     </div>

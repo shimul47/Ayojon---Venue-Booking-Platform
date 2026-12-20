@@ -11,7 +11,7 @@
         @can('reviews.moderate') <x-sidebar-link :href="route('admin.reviews.index')" :active="request()->routeIs('admin.reviews.*')">Reviews</x-sidebar-link> @endcan
         @can('users.manage') <x-sidebar-link href="#">Users and moderators</x-sidebar-link> @endcan
         @can('bookings.view') <x-sidebar-link href="#">All bookings</x-sidebar-link> @endcan
-        @can('leads.manage') <x-sidebar-link href="#">Leads</x-sidebar-link> @endcan
+        @can('leads.manage') <x-sidebar-link :href="route('admin.leads.index')" :active="request()->routeIs('admin.leads.*')">Leads</x-sidebar-link> @endcan
         @can('coupons.manage') <x-sidebar-link :href="route('admin.coupons.index')" :active="request()->routeIs('admin.coupons.*')">Coupons</x-sidebar-link> @endcan
         @can('refunds.manage') <x-sidebar-link :href="route('admin.payments.index')" :active="request()->routeIs('admin.payments.*')">Payments and refunds</x-sidebar-link> @endcan
         @can('settings.manage') <x-sidebar-link href="#">Platform rules</x-sidebar-link> @endcan

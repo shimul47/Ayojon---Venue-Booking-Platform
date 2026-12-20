@@ -3,6 +3,7 @@
 namespace App\Actions\Auth;
 
 use App\Enums\UserRole;
+use App\Models\Prospect;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -33,6 +34,7 @@ class RegisterUser
                     'business_name' => $businessName ?: $user->name,
                     'business_phone' => $user->phone,
                 ]);
+                Prospect::create(['user_id' => $user->id]); // our lead until their first venue is public
             }
 
             return $user;
