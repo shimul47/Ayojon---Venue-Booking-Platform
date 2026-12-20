@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Admins transfer the down payments to the owners by hand and record it here. */
+/** Admins transfer the down payments, less the commission we keep, to the owners by hand and record it here. */
 class PayoutController extends Controller
 {
     private const CHANGED = 'Something changed in the meantime, so nothing was saved. Please check the payout again.';
@@ -50,14 +50,14 @@ class PayoutController extends Controller
         return $this->back($payout)->with('status', 'Payout marked as paid. The owner was told.');
     }
 
-    /** E.g. the customer got a goodwill refund that the owner should bear. 0 cancels the payout. */
+    /** E.g. the customer got a goodwill refund that the owner should bear, or the commission is given back. 0 cancels the payout. */
     public function adjust(Request $request, Payout $payout): RedirectResponse
     {
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:'.$payout->booking->owner_payout_amount],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:'.$payout->booking->down_payment_amount],
             'note' => ['required', 'string', 'min:5', 'max:255'],
             'expected' => ['required', 'integer'],
-        ], ['note.required' => 'Write a reason for the owner.', 'amount.max' => 'At most the down payment, '.taka($payout->booking->owner_payout_amount).'.']);
+        ], ['note.required' => 'Write a reason for the owner.', 'amount.max' => 'At most the down payment, '.taka($payout->booking->down_payment_amount).'.']);
 
         if (! $payout->adjust(to_paisa($data['amount']), (int) $data['expected'], $data['note'])) {
             return $this->back($payout)->with('error', self::CHANGED);

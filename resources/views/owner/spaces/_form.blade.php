@@ -104,11 +104,13 @@
         </div>
     </fieldset>
 
+    @php([$rate, $fee] = [rtrim(rtrim(number_format($commissionRate, 2), '0'), '.'), 100000 * $commissionRate / 100])
     <div class="rounded-md bg-zinc-100 px-4 py-3 text-sm text-zinc-700">
-        The down payment is yours: {{ config('app.name') }} collects it online and transfers the full amount to you.
-        After each event you pay {{ config('app.name') }} a commission of <strong>{{ rtrim(rtrim(number_format($commissionRate, 2), '0'), '.') }}% of the total booking price</strong>,
-        due {{ $commissionDueDays }} days after the event date. If it isn't paid by then, your venues are hidden from search until it is.
-        <span class="mt-1 block text-xs text-zinc-500">Example: a {{ taka(100000) }} booking → commission {{ taka(100000 * $commissionRate / 100) }}.</span>
+        {{ config('app.name') }} collects the down payment online, keeps a commission of <strong>{{ $rate }}% of the total booking price</strong>
+        and transfers the rest to you after the event. You never pay us anything yourself.
+        The down payment is at least the commission: if yours would be less, the customer pays the commission as the down payment and less at the venue.
+        If a paid booking is cancelled, no commission is taken.
+        <span class="mt-1 block text-xs text-zinc-500">Example: a {{ taka(100000) }} booking with a 20% down payment → down payment {{ taka(max(20000, $fee)) }} − commission {{ taka($fee) }} = you receive {{ taka(max(20000, $fee) - $fee) }}, plus {{ taka(100000 - max(20000, $fee)) }} at the venue.</span>
     </div>
 
     <x-checkbox name="is_active" label="Space is active and bookable" :checked="(bool) old('is_active', $space->is_active ?? true)" />

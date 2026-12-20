@@ -1,4 +1,4 @@
-{{-- Owner: commission to pay, payouts to receive, and the account for them. --}}
+{{-- Owner: payouts to receive (the down payment less our commission), commission left from older bookings, and the payout account. --}}
 @use('App\Enums\CommissionStatus')
 @use('App\Enums\PayoutStatus')
 @use('App\Enums\TransferMethod')
@@ -15,18 +15,21 @@
         </p>
     @endif
 
-    <div class="mb-4 grid gap-4 sm:grid-cols-3">
+    <div @class(['mb-4 grid gap-4', 'sm:grid-cols-3' => $owed->isNotEmpty(), 'sm:grid-cols-2' => $owed->isEmpty()])>
         <x-stat label="You will receive" :value="taka($coming)" hint="Payouts on hold or ready to pay" />
         <x-stat label="Received so far" :value="taka($received)" />
-        <x-stat label="Commission to pay" :value="taka($owed->sum('amount'))" :hint="$owed->isNotEmpty() ? 'Next due '.$owed->first()->due_on->format('j M Y') : null" />
+        @if ($owed->isNotEmpty())
+            <x-stat label="Commission to pay" :value="taka($owed->sum('amount'))" :hint="'From older bookings. Next due '.$owed->first()->due_on->format('j M Y')" />
+        @endif
     </div>
 
     <div class="grid gap-4 xl:grid-cols-[1fr_22rem]">
         <div class="min-w-0 space-y-4">
+            <p class="rounded-md bg-zinc-100 px-4 py-3 text-sm text-zinc-700">Our commission is kept from each down payment, and you receive the rest after the event. You don't pay us anything. If a paid booking is cancelled, no commission is taken: you get everything the customer doesn't get back.</p>
+
+            @if ($owed->isNotEmpty())
             <x-card title="Commission to pay">
-                @if ($owed->isEmpty())
-                    <p class="text-sm text-zinc-600">Nothing to pay now. Commission is due after each event.</p>
-                @else
+                    <p class="mb-2 text-sm text-zinc-600">For bookings made before 21 Dec 2026, when the whole down payment went to you.</p>
                     <ul class="divide-y divide-zinc-200 text-sm">
                         @foreach ($owed as $commission)
                             <li class="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -44,12 +47,12 @@
                         @endforeach
                     </ul>
                     <p class="mt-3 text-xs text-zinc-500">You can also pay by bank, bKash or Nagad. Contact us, and we record your payment.</p>
-                @endif
             </x-card>
+            @endif
 
             <x-card title="Payouts">
                 @if ($payouts->isEmpty())
-                    <p class="text-sm text-zinc-600">No payouts yet. You get the down payment of every confirmed booking after the event.</p>
+                    <p class="text-sm text-zinc-600">No payouts yet. For every confirmed booking you get the down payment, less our commission, after the event.</p>
                 @else
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[560px] text-left text-sm">
@@ -65,7 +68,12 @@
                                 @foreach ($payouts as $payout)
                                     <tr class="align-top">
                                         <td class="px-3 py-3"><a href="{{ route('owner.bookings.show', $payout->booking) }}" class="font-semibold underline underline-offset-4">{{ $payout->booking->booking_code }}</a></td>
-                                        <td class="px-3 py-3 {{ $payout->status === PayoutStatus::Cancelled ? 'text-zinc-500 line-through' : '' }}">{{ taka($payout->amount) }}</td>
+                                        <td class="px-3 py-3">
+                                            <span class="{{ $payout->status === PayoutStatus::Cancelled ? 'text-zinc-500 line-through' : 'font-semibold' }}">{{ taka($payout->amount) }}</span>
+                                            @if ($payout->status !== PayoutStatus::Cancelled && $payout->booking->commissionWithheld() > 0 && to_paisa($payout->amount) === to_paisa($payout->booking->owner_payout_amount))
+                                                <span class="block whitespace-nowrap text-xs text-zinc-500">{{ taka($payout->booking->down_payment_amount) }} − {{ taka($payout->booking->commissionWithheld()) }} commission</span>
+                                            @endif
+                                        </td>
                                         <td class="px-3 py-3"><x-badge :variant="$payout->status->badge()">{{ $payout->status->label() }}</x-badge></td>
                                         <td class="px-3 py-3 text-xs text-zinc-600">
                                             @if ($payout->status === PayoutStatus::Paid)

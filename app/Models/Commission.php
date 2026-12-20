@@ -11,7 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** What an owner owes us for one completed booking. While one is overdue, the owner's venues are hidden. */
+/**
+ * What an owner owes us for one completed booking made before 21 Dec 2026. Newer bookings have their commission
+ * kept from the down payment, so they get none. While one is overdue, the owner's venues are hidden.
+ */
 #[Fillable(['owner_id', 'amount', 'due_on', 'reference'])]
 class Commission extends Model
 {
@@ -63,10 +66,10 @@ class Commission extends Model
     /** When the event is over. */
     public static function createFor(Booking $booking): void
     {
-        if ((float) $booking->commission_amount > 0) {
+        if ($booking->commissionOwed() > 0) {
             $booking->commission()->firstOrCreate([], [
                 'owner_id' => $booking->venue->owner_id,
-                'amount' => $booking->commission_amount,
+                'amount' => $booking->commissionOwed(),
                 'due_on' => $booking->booking_date->copy()->addDays(Settings::commissionDueDays()),
                 'reference' => 'CM-'.Str::upper(Str::random(16)),
             ]);

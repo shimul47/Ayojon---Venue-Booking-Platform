@@ -6,11 +6,11 @@ use App\Enums\BookingMode;
 use App\Enums\DownPaymentType;
 use App\Support\Occupancy;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Support\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 #[Fillable(['name', 'description', 'capacity_min', 'capacity_max', 'booking_mode', 'base_price', 'weekend_price', 'open_time', 'close_time', 'min_hours', 'max_hours', 'down_payment_type', 'down_payment_value', 'is_active', 'sort_order'])]
 class Space extends Model
@@ -79,11 +79,15 @@ class Space extends Model
         };
     }
 
+    /** As the customer pays it: never less than the commission, which is kept from it (RequestBooking::quote). */
     public function downPaymentLabel(): string
     {
+        $rate = $this->venue->commissionRate();
+        $percent = fn (float $value) => rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.').'%';
+
         return $this->down_payment_type === DownPaymentType::Percent
-            ? rtrim(rtrim((string) $this->down_payment_value, '0'), '.').'%'
-            : taka($this->down_payment_value).' fixed';
+            ? $percent(max((float) $this->down_payment_value, $rate))
+            : taka($this->down_payment_value).' fixed'.($rate > 0 ? ', at least '.$percent($rate) : '');
     }
 
     public function capacityLabel(): string

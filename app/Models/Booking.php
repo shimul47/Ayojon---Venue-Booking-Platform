@@ -98,6 +98,18 @@ class Booking extends Model
         return $this->hasOne(Review::class);
     }
 
+    /** The commission we keep from the down payment: all of it for new bookings, 0 for those made before 21 Dec 2026. */
+    public function commissionWithheld(): float
+    {
+        return round((float) $this->down_payment_amount - (float) $this->owner_payout_amount, 2);
+    }
+
+    /** The part of the commission the owner still pays after the event: only for bookings made before 21 Dec 2026. */
+    public function commissionOwed(): float
+    {
+        return max(0, round((float) $this->commission_amount - $this->commissionWithheld(), 2));
+    }
+
     /** What we pay the owner; made when the booking is confirmed. */
     public function payout(): HasOne
     {

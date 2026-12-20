@@ -329,7 +329,7 @@ class PaymentTest extends TestCase
         $this->applyCoupon()->assertSessionHasNoErrors();
 
         $booking = $this->booking->fresh();
-        $this->assertSame(['2000.00', '7000.00', '9000.00', '36000.00'], [$booking->coupon_discount, $booking->amount_paid_online, $booking->owner_payout_amount, $booking->balance_due_at_venue]);
+        $this->assertSame(['2000.00', '7000.00', '6750.00', '36000.00'], [$booking->coupon_discount, $booking->amount_paid_online, $booking->owner_payout_amount, $booking->balance_due_at_venue]);
         $this->assertSame('7000.00', $this->pay()->amount);
 
         $this->actingAs($this->customer)->delete(route('bookings.coupon.remove', $this->booking));

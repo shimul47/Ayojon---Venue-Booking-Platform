@@ -21,6 +21,7 @@
                     <div><dt class="text-xs font-semibold text-zinc-500">Owner</dt><dd>{{ $payout->owner->ownerProfile?->business_name ?? $payout->owner->name }}<span class="block break-all text-zinc-600">{{ $payout->owner->email }}</span></dd></div>
                     <div><dt class="text-xs font-semibold text-zinc-500">Event</dt><dd>{{ $booking->venue->name }} · {{ $booking->whenLabel() }}<span class="block text-zinc-600">{{ $booking->status->ownerLabel() }}</span></dd></div>
                     <div><dt class="text-xs font-semibold text-zinc-500">Down payment</dt><dd>{{ taka($booking->down_payment_amount) }}</dd></div>
+                    <div><dt class="text-xs font-semibold text-zinc-500">Commission kept from it</dt><dd>{{ taka($booking->commissionWithheld()) }}@if ($booking->commissionWithheld() == 0) <span class="text-zinc-600">(older booking: the owner pays it after the event)</span>@endif</dd></div>
                     <div><dt class="text-xs font-semibold text-zinc-500">Refunded to the customer</dt><dd>{{ taka($refunded) }}</dd></div>
                     @if ($payout->note) <div class="sm:col-span-2"><dt class="text-xs font-semibold text-zinc-500">Note (the owner sees this)</dt><dd>{{ $payout->note }}</dd></div> @endif
                     @if ($booking->commission?->isOverdue()) <div class="sm:col-span-2 text-red-700">The commission for this booking ({{ taka($booking->commission->amount) }}) is overdue.</div> @endif
@@ -72,7 +73,8 @@
                     <form method="POST" action="{{ route('admin.payouts.adjust', $payout) }}" class="space-y-3" data-confirm="Change what the owner receives?">
                         @csrf
                         <input type="hidden" name="expected" value="{{ to_paisa($payout->amount) }}">
-                        <x-input name="amount" type="number" label="New amount (৳), 0 to cancel the payout" :value="to_paisa($payout->amount) / 100" min="0" :max="to_paisa($booking->owner_payout_amount) / 100" step="0.01" required />
+                        <x-input name="amount" type="number" label="New amount (৳), 0 to cancel the payout" :value="to_paisa($payout->amount) / 100" min="0" :max="to_paisa($booking->down_payment_amount) / 100" step="0.01" required />
+                        <p class="text-xs text-zinc-500">Up to the whole down payment, {{ taka($booking->down_payment_amount) }}: more than {{ taka($booking->owner_payout_amount) }} gives commission back.</p>
                         <x-input name="note" label="Reason (the owner sees this)" minlength="5" maxlength="255" required />
                         <x-button variant="secondary" class="w-full">Change</x-button>
                     </form>

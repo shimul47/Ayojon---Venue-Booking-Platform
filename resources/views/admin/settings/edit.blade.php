@@ -16,14 +16,11 @@
                 @method('PUT')
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-input name="commission_rate" type="number" label="Commission (% of the total price)" :value="$settings['commission_rate'] ?? 5" min="0" max="100" step="0.01" required />
-                    <x-input name="commission_due_days_after_event" type="number" label="Commission is due (days after the event)" :value="$settings['commission_due_days_after_event'] ?? 7" min="0" max="365" required />
+                    <x-input name="payout_release_days_after_event" type="number" label="Owner payouts are ready (days after the event)" :value="$settings['payout_release_days_after_event'] ?? 1" min="1" max="90" required />
                     <x-input name="owner_response_hours" type="number" label="Owner answers within (hours)" :value="$settings['owner_response_hours'] ?? 24" min="1" max="168" required />
                     <x-input name="payment_window_hours" type="number" label="Customer pays within (hours)" :value="$settings['payment_window_hours'] ?? 12" min="1" max="168" required />
-                    <x-select name="payout_release_trigger" label="Owner payouts become ready" :value="$settings['payout_release_trigger'] ?? 'after_event'"
-                              :options="['after_event' => 'After the event', 'on_confirmation' => 'As soon as the customer has paid']" />
-                    <div data-show-when="payout_release_trigger=after_event">
-                        <x-input name="payout_release_days_after_event" type="number" label="Days after the event" :value="$settings['payout_release_days_after_event'] ?? 1" min="0" max="90" required />
-                    </div>
+                    <x-input name="commission_due_days_after_event" type="number" label="Older bookings: commission is due (days after the event)" :value="$settings['commission_due_days_after_event'] ?? 7" min="0" max="365" required
+                             hint="Only for bookings made before 21 Dec 2026. Newer ones have the commission kept from the down payment." />
                 </div>
                 <fieldset>
                     <legend class="mb-2 text-xs font-semibold text-zinc-700">Weekend days (venues can have a weekend price)</legend>

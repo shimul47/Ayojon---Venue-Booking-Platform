@@ -35,8 +35,7 @@ class SettingController extends Controller
             'payment_window_hours' => ['required', 'integer', 'between:1,168'],
             'weekend_days' => ['required', 'array', 'max:6'],
             'weekend_days.*' => ['integer', 'between:0,6', 'distinct'],
-            'payout_release_trigger' => ['required', 'in:after_event,on_confirmation'],
-            'payout_release_days_after_event' => ['sometimes', 'required', 'integer', 'between:0,90'],
+            'payout_release_days_after_event' => ['required', 'integer', 'between:1,90'],
             'support_email' => ['required', 'email', 'max:255'],
         ], ['weekend_days.required' => 'Choose at least one weekend day.']);
         $data['weekend_days'] = collect($data['weekend_days'])->map(fn ($day) => (int) $day)->sort()->values()->all();

@@ -6,4 +6,4 @@ Compare venues by city, date, number of guests and price. Request a date, pay th
 
 ## For venue owners
 
-Listing a venue is free. You decide about every request, keep your own calendar and pay a commission only for events that took place.
+Listing a venue is free. You decide about every request and keep your own calendar. Our commission is kept from the down payment, only for events that take place, and you receive the rest after the event.

@@ -61,7 +61,7 @@ class Venue extends Model
 
     public function spaces(): HasMany
     {
-        return $this->hasMany(Space::class)->orderBy('sort_order')->orderBy('id');
+        return $this->hasMany(Space::class)->orderBy('sort_order')->orderBy('id')->chaperone(); // a space knows its venue without another query
     }
 
     /** Photos and videos; the cover first, then in the owner's order. */

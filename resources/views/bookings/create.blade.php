@@ -41,7 +41,7 @@
                 <form method="POST" action="{{ route('bookings.store', $venue) }}" class="space-y-4"
                       @if ($mode === BookingMode::Hourly)
                           data-booking-estimate data-rate="{{ $hourlyRate }}"
-                          data-dp-type="{{ $space->down_payment_type->value }}" data-dp-value="{{ $space->down_payment_value }}"
+                          data-dp-type="{{ $space->down_payment_type->value }}" data-dp-value="{{ $space->down_payment_value }}" data-dp-min-percent="{{ $venue->commissionRate() }}"
                       @endif>
                     @csrf
                     <input type="hidden" name="space_id" value="{{ $space->id }}">

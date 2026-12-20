@@ -76,7 +76,7 @@ class AdminPagesTest extends TestCase
     {
         return [...[
             'commission_rate' => '5', 'commission_due_days_after_event' => 7, 'owner_response_hours' => 24, 'payment_window_hours' => 12,
-            'weekend_days' => [5, 6], 'payout_release_trigger' => 'after_event', 'payout_release_days_after_event' => 1, 'support_email' => 'support@example.com',
+            'weekend_days' => [5, 6], 'payout_release_days_after_event' => 1, 'support_email' => 'support@example.com',
         ], ...$changes];
     }
 
@@ -223,13 +223,13 @@ class AdminPagesTest extends TestCase
         $this->assertSame(['2500.00', '3750.00'], [$old->fresh()->commission_amount, $new->commission_amount]);
 
         $this->actingAs($this->admin);
-        foreach (['commission_rate' => '101', 'owner_response_hours' => 0, 'weekend_days' => [], 'payout_release_trigger' => 'never', 'support_email' => 'x'] as $field => $bad) {
+        foreach (['commission_rate' => '101', 'owner_response_hours' => 0, 'weekend_days' => [], 'payout_release_days_after_event' => 0, 'support_email' => 'x'] as $field => $bad) {
             $this->put(route('admin.settings.update'), $this->rules([$field => $bad]))->assertSessionHasErrors($field);
         }
-        $withoutDays = $this->rules(['payout_release_trigger' => 'on_confirmation']);
-        unset($withoutDays['payout_release_days_after_event']); // the browser doesn't send the hidden field
-        $this->put(route('admin.settings.update'), $withoutDays)->assertSessionHasNoErrors();
-        $this->assertTrue(Settings::payoutReleaseDate(today()->addDays(9))->isToday());
+        // Owners are paid only after the event, so a booking cancelled late is never paid out in full.
+        $this->put(route('admin.settings.update'), $this->rules(['payout_release_days_after_event' => 3]))->assertSessionHasNoErrors();
+        $this->assertSame(today()->addDays(12)->toDateString(), Settings::payoutReleaseDate(today()->addDays(9))->toDateString());
+        $this->get(route('admin.settings.edit'))->assertOk()->assertDontSee('payout_release_trigger');
     }
 
     public function test_a_new_refund_policy_does_not_touch_existing_bookings(): void

@@ -20,12 +20,23 @@ class BookingReport
 {
     public const MAX_MONTHS = 24;
 
-    /** What the owner keeps: the payout (the down payment, less after a refund) + the rest paid at the venue − commission. */
+    /** The commission kept from the down payment: all of it since 21 Dec 2026, nothing for older bookings. */
+    private const WITHHELD = '(bookings.down_payment_amount - bookings.owner_payout_amount)';
+
+    /** An admin raised the payout above the down payment less commission: that much commission was given back. */
+    private const GIVEN_BACK = "case when payouts.status != 'cancelled' and payouts.amount > bookings.owner_payout_amount then payouts.amount - bookings.owner_payout_amount else 0 end";
+
+    /**
+     * What the owner keeps: the payout (the down payment less the kept commission, less after a refund) + the rest paid
+     * at the venue − the commission still to pay after the event (older bookings). A cancelled booking: only the payout.
+     */
     private const EARNED = "case when bookings.status = 'cancelled' then payouts.amount
         else coalesce(case when payouts.status = 'cancelled' then 0 else payouts.amount end, bookings.owner_payout_amount) + bookings.balance_due_at_venue
-            - case when commissions.status = 'waived' then 0 else bookings.commission_amount end end";
+            - case when commissions.status = 'waived' then 0 else bookings.commission_amount - ".self::WITHHELD.' end end';
 
-    private const COMMISSION = "case when bookings.status = 'cancelled' or commissions.status = 'waived' then 0 else bookings.commission_amount end";
+    /** No commission on cancelled bookings. */
+    private const COMMISSION = "case when bookings.status = 'cancelled' then 0
+        else case when commissions.status = 'waived' then ".self::WITHHELD.' else bookings.commission_amount end - '.self::GIVEN_BACK.' end';
 
     /** Nothing was held when a booking was cancelled, so its price doesn't count. */
     private const VALUE = "case when bookings.status = 'cancelled' then 0 else bookings.total_price end";

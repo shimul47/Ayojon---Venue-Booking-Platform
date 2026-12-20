@@ -25,8 +25,9 @@ class RequestBooking
 {
     /**
      * Price of one booking, with every amount the booking stores.
-     * Agreed rule: commission (5% of the total) is paid by the owner after the event,
-     * so the owner's payout is the whole down payment.
+     * Agreed rule (21 Dec 2026): the commission (5% of the total) is kept from the down payment, and the owner
+     * receives the rest after the event. The down payment is never less than the commission, so an owner never owes us.
+     * Bookings made before kept the old rule: owner_payout_amount = the whole down payment, commission paid after the event.
      */
     public function quote(Space $space, CarbonInterface $date, ?SpaceSlot $slot = null, ?string $start = null, ?string $end = null): array
     {
@@ -47,6 +48,8 @@ class RequestBooking
             ? round($total * (float) $space->down_payment_value / 100, 2)
             : min((float) $space->down_payment_value, $total);
         $rate = $space->venue->commissionRate();
+        $commission = round($total * $rate / 100, 2);
+        $downPayment = min(max($downPayment, $commission), $total); // the customer pays the same in total, only more of it online
 
         return [
             'slot_id' => $slot?->id,
@@ -58,11 +61,11 @@ class RequestBooking
             'billable_units' => $units,
             'total_price' => $total,
             'commission_rate' => $rate,
-            'commission_amount' => round($total * $rate / 100, 2),
+            'commission_amount' => $commission,
             'down_payment_amount' => $downPayment,
             'coupon_discount' => 0,
             'amount_paid_online' => $downPayment,
-            'owner_payout_amount' => $downPayment,
+            'owner_payout_amount' => round($downPayment - $commission, 2),
             'balance_due_at_venue' => round($total - $downPayment, 2),
         ];
     }

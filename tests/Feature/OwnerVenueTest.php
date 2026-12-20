@@ -175,7 +175,7 @@ class OwnerVenueTest extends TestCase
         $this->post(route('owner.venues.spaces.store', $venue), [...$fullDay, 'down_payment_type' => 'fixed', 'down_payment_value' => 50000])
             ->assertSessionHasErrors('down_payment_value'); // more than the cheapest booking (৳45,000)
 
-        // Any down payment is fine otherwise: it has no link to the commission any more.
+        // Any down payment is fine otherwise. Below the commission, customers pay the commission as the down payment.
         $this->post(route('owner.venues.spaces.store', $venue), [...$fullDay, 'down_payment_type' => 'percent', 'down_payment_value' => 1])
             ->assertSessionHasNoErrors();
     }

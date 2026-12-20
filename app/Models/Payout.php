@@ -11,7 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
-/** Money we owe an owner for one booking: the down payment, or what is left of it after a late cancellation. */
+/**
+ * Money we owe an owner for one booking: the down payment less the commission we keep (older bookings: all of it),
+ * or after a late cancellation what the customer doesn't get back. Ready only after the event.
+ */
 #[Fillable(['owner_id', 'amount', 'release_on'])]
 class Payout extends Model
 {
@@ -54,11 +57,32 @@ class Payout extends Model
         }
     }
 
-    /** The paid booking was cancelled: the owner keeps only what the customer didn't get back. */
-    public function reduceTo(int $paisa): void
+    /**
+     * The paid booking was cancelled: the owner gets what the customer doesn't get back, and no commission is taken
+     * because no event takes place. Never more than before plus the commission we would have kept.
+     */
+    public static function afterCancelling(Booking $booking, int $kept): void
     {
-        $locked = static::whereKey($this->id)->lockForUpdate()->firstOrFail();
-        $paisa = min($paisa, to_paisa($locked->amount));
+        $locked = static::where('booking_id', $booking->id)->lockForUpdate()->first();
+        if (! $locked) {
+            // The commission was the whole down payment, so there was nothing to pay out until now.
+            if ($kept > 0 && $booking->confirmed_at) {
+                $payout = $booking->payout()->make(['owner_id' => $booking->venue->owner_id, 'amount' => from_paisa(min($kept, to_paisa($booking->down_payment_amount))),
+                    'release_on' => Settings::payoutReleaseDate($booking->booking_date)]);
+                $payout->forceFill(['note' => 'The booking was cancelled'])->save();
+            }
+
+            return;
+        }
+        if ($locked->status === PayoutStatus::Cancelled) {
+            return; // an admin cancelled it, with a reason
+        }
+        $locked->reduceTo(min($kept, to_paisa($locked->amount) + to_paisa($booking->commissionWithheld())));
+    }
+
+    private function reduceTo(int $paisa): void
+    {
+        $locked = $this;
 
         if ($locked->status === PayoutStatus::Paid) {
             $tooMuch = to_paisa($locked->amount) - $paisa;
@@ -70,7 +94,7 @@ class Payout extends Model
             return;
         }
 
-        $locked->changeAmount($paisa, 'The booking was cancelled');
+        $locked->changeAmount($paisa, $paisa > to_paisa($locked->amount) ? 'The booking was cancelled, so no commission is taken' : 'The booking was cancelled');
     }
 
     /** @return bool false when it was paid, or changed, in the meantime */

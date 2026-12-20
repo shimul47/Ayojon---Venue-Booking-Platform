@@ -86,7 +86,7 @@ class BookingUpdate extends Notification
         return match ($this->event) {
             'requested' => [
                 "{$b->customer->name} requested $space on $when for {$b->guest_count} guests.",
-                'Total '.taka($b->total_price).', down payment '.taka($b->down_payment_amount).'.',
+                'Total '.taka($b->total_price).', down payment '.taka($b->down_payment_amount).($b->commissionWithheld() > 0 ? ', of which you receive '.taka($b->owner_payout_amount).' after our '.taka($b->commissionWithheld()).' commission' : '').'.',
                 'Please approve or reject it by '.$b->respond_by->format('j M, g:i A').', or it expires.',
             ],
             'approved' => [
@@ -102,6 +102,7 @@ class BookingUpdate extends Notification
                 ? [
                     "{$b->customer->name} paid the down payment. The booking for $space on $when is confirmed.",
                     'The customer pays the rest, '.taka($b->balance_due_at_venue).', at the venue.',
+                    'You receive '.taka($b->owner_payout_amount).' from '.config('app.name').' after the event'.($b->commissionWithheld() > 0 ? ': the down payment less our '.taka($b->commissionWithheld()).' commission.' : '.'),
                 ]
                 : [
                     "Your booking for $space on $when is confirmed.",
@@ -110,7 +111,7 @@ class BookingUpdate extends Notification
             'cancelled' => $this->isOwner($notifiable)
                 ? [
                     ($b->cancelled_by === $b->user_id ? $b->customer->name : config('app.name')).' cancelled the '.($b->confirmed_at ? 'booking' : 'request')." for $space on $when.",
-                    'The date is free again.'.($b->payout?->isOpen() ? ' You still receive '.taka($b->payout->amount).' of the down payment.' : ''),
+                    'The date is free again.'.($b->payout?->isOpen() ? ' You still receive '.taka($b->payout->amount).' of the down payment, with no commission taken.' : ''),
                 ]
                 : [
                     config('app.name')." had to cancel your booking for $space on $when.",

@@ -1,10 +1,11 @@
-{{-- Admin: commission owners owe. --}}
+{{-- Admin: commission owners still owe for bookings made before 21 Dec 2026. Newer ones have it kept from the down payment. --}}
 @php
     $tabs = ['overdue' => 'Overdue', 'unpaid' => 'All unpaid', 'settled' => 'Settled'];
 @endphp
 
 <x-layouts.admin title="Commission">
-    <h1 class="mb-6 text-2xl font-bold sm:text-3xl">Commission</h1>
+    <h1 class="text-2xl font-bold sm:text-3xl">Commission</h1>
+    <p class="mb-6 mt-1 text-sm text-zinc-600">Only bookings made before 21 Dec 2026 are here. For newer ones the commission is kept from the down payment, and the owner receives the rest.</p>
 
     <x-card>
         <nav class="mb-4 flex gap-1 overflow-x-auto border-b border-zinc-200 text-sm" aria-label="Commission status">

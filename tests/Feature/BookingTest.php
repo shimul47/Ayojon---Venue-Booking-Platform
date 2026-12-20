@@ -18,9 +18,9 @@ use Database\Seeders\PermissionSeeder;
 use Database\Seeders\PlatformSettingSeeder;
 use Database\Seeders\RefundPolicySeeder;
 use Database\Seeders\VenueLookupSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class BookingTest extends TestCase
@@ -114,11 +114,13 @@ class BookingTest extends TestCase
         $this->assertMatchesRegularExpression('/^AJ-\d{4}-\d{6}$/', $booking->booking_code);
         $this->assertSame(48, SpaceOccupancy::where('booking_id', $booking->id)->count());
 
-        // Agreed rule: payout = whole down payment; commission 5% of the total, paid by the owner later.
+        // Agreed rule: commission 5% of the total, kept from the down payment; the owner receives the rest.
         $this->assertEquals(45000, $booking->total_price);
         $this->assertEquals(9000, $booking->down_payment_amount);
         $this->assertEquals(9000, $booking->amount_paid_online);
-        $this->assertEquals(9000, $booking->owner_payout_amount);
+        $this->assertEquals(6750, $booking->owner_payout_amount);
+        $this->assertEquals(2250, $booking->commissionWithheld());
+        $this->assertEquals(0, $booking->commissionOwed());
         $this->assertEquals(2250, $booking->commission_amount);
         $this->assertEquals(36000, $booking->balance_due_at_venue);
         $this->assertTrue($booking->respond_by->between(now()->addHours(23), now()->addHours(25)));
@@ -233,7 +235,7 @@ class BookingTest extends TestCase
         $this->actingAs($otherOwner)->get(route('owner.bookings.show', $booking))->assertForbidden();
         $this->actingAs(User::factory()->create())->get(route('bookings.show', $booking))->assertForbidden();
         $this->actingAs($this->owner)->get(route('owner.bookings.show', $booking))->assertOk()->assertSee('Answer this request')
-            ->assertSee('Commission you pay after the event');
+            ->assertSee('Commission kept from the down payment (5% of the total)')->assertDontSee('Commission you pay after the event');
     }
 
     public function test_customer_cancels_before_paying(): void

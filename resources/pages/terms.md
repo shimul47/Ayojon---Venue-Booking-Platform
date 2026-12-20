@@ -25,8 +25,10 @@ You can cancel a request before paying at no cost. After paying, our refund poli
 
 - Describe your venue, its prices and its availability correctly, and keep them up to date.
 - New venues and changes to public venues are checked by us before they appear.
-- We pass the down payment on to you after the event, or on the date shown in your portal.
-- You pay a commission on the total price of each completed booking. The rate and the due date are shown in your portal. While a commission is overdue, your venues are hidden from the website.
+- Our commission is a percentage of the total price of each booking. The rate is shown in your portal.
+- We keep the commission from the down payment and pass the rest on to you after the event. The down payment is never less than the commission.
+- If a paid booking is cancelled, we take no commission: you get the part of the down payment that the customer doesn't get back.
+- For bookings made before 21 December 2026 you received the whole down payment and pay the commission after the event, by the due date shown in your portal. While such a commission is overdue, your venues are hidden from the website.
 
 ## Reviews and messages
 

@@ -32,7 +32,7 @@ class Settings
         Cache::forget(self::CACHE_KEY);
     }
 
-    /** Commission % of the total booking price; the owner pays it separately (not taken from the down payment). */
+    /** Commission % of the total booking price, kept from the down payment (see RequestBooking::quote). */
     public static function commissionRate(): float
     {
         return (float) static::get('commission_rate', 5);
@@ -43,12 +43,10 @@ class Settings
         return (int) static::get('commission_due_days_after_event', 7);
     }
 
-    /** The day an owner's payout becomes ready. */
+    /** The day an owner's payout becomes ready: always after the event, so a cancelled booking is never paid out in full. */
     public static function payoutReleaseDate(CarbonInterface $eventDate): CarbonInterface
     {
-        return static::get('payout_release_trigger', 'after_event') === 'on_confirmation'
-            ? today()
-            : $eventDate->copy()->addDays((int) static::get('payout_release_days_after_event', 1));
+        return $eventDate->copy()->addDays(max(1, (int) static::get('payout_release_days_after_event', 1)));
     }
 
     public static function ownerResponseHours(): int

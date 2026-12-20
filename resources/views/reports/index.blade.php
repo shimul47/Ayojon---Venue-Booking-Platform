@@ -40,7 +40,7 @@
         <x-stat label="Completed events" :value="number_format($totals['completed'])" :hint="$totals['cancelled'] ? $totals['cancelled'].' more cancelled late, with part of the down payment kept' : null" />
         <x-stat label="Booking value" :value="taka($totals['value'])" hint="Total price of the completed events" />
         @if ($forAdmin)
-            <x-stat label="Commission earned" :value="taka($totals['commission'])" hint="From the completed events, paid or still to be paid" />
+            <x-stat label="Commission earned" :value="taka($totals['commission'])" hint="From the completed events" />
         @else
             <x-stat label="You earned" :value="taka($totals['earned'])" :hint="'After '.taka($totals['commission']).' commission'" />
         @endif

@@ -21,7 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
-/** Dashboard figures, report pages, CSV and PDF. Every booking: ৳50,000, ৳10,000 down payment, ৳2,500 commission. */
+/** Dashboard figures, report pages, CSV and PDF. Every booking: ৳50,000, ৳10,000 down payment, ৳2,500 commission kept from it. */
 class ReportTest extends TestCase
 {
     use RefreshDatabase;
@@ -54,20 +54,24 @@ class ReportTest extends TestCase
         return $venue;
     }
 
-    /** A booking for this day, made and confirmed shortly before; completed if the day is over on 15 June 2026. */
-    private function booking(string $day, ?Venue $venue = null, bool $confirm = true): Booking
+    /**
+     * A booking for this day, made and confirmed shortly before; completed if the day is over on 15 June 2026.
+     * $old: made before 21 Dec 2026, when the owner got the whole down payment and paid the commission after the event.
+     */
+    private function booking(string $day, ?Venue $venue = null, bool $confirm = true, bool $old = false): Booking
     {
         $venue ??= $this->venue;
         $this->travelTo(CarbonImmutable::parse($day)->subDays(10)->setTime(10, 0));
         $this->actingAs($this->customer)->post(route('bookings.store', $venue), ['space_id' => $venue->spaces()->first()->id, 'guest_count' => 200, 'date' => $day])->assertSessionHasNoErrors();
         $booking = Booking::latest('id')->first();
+        $old && $booking->forceFill(['owner_payout_amount' => $booking->down_payment_amount])->save();
         if ($confirm) {
             $this->assertTrue($booking->approve($venue->owner) && $booking->confirm('paid'));
         }
         $this->travelTo('2026-06-15 10:00');
         if ($confirm && $day < '2026-06-15') {
             $this->assertTrue($booking->complete());
-            $booking->commission->forceFill(['status' => 'paid'])->save(); // overdue, it would hide the venue
+            $booking->commission?->forceFill(['status' => 'paid'])->save(); // overdue, it would hide the venue
         }
 
         return $booking->fresh();
@@ -80,11 +84,11 @@ class ReportTest extends TestCase
 
     public function test_totals_count_what_the_owner_really_keeps(): void
     {
-        $this->booking('2026-03-10');                       // 10,000 + 40,000 − 2,500 = 47,500
+        $this->booking('2026-03-10', old: true);           // older booking: 10,000 + 40,000 − 2,500 paid afterwards = 47,500
         $waived = $this->booking('2026-04-10');
-        $waived->commission->forceFill(['status' => 'waived'])->save(); // 50,000
+        $waived->payout->forceFill(['amount' => 10000])->save();       // an admin gave the commission back: 50,000
         $reduced = $this->booking('2026-05-10');
-        $reduced->payout->forceFill(['amount' => 4000])->save();        // part of the down payment was refunded: 41,500
+        $reduced->payout->forceFill(['amount' => 4000])->save();        // the owner bore part of a refund: 4,000 + 40,000 = 44,000
         $this->booking('2026-07-01');                       // still to come
         $this->booking('2026-07-20', confirm: false);       // only a request
         $late = $this->booking('2026-06-20');
@@ -97,14 +101,14 @@ class ReportTest extends TestCase
 
         $this->assertEquals([
             'completed' => 3, 'upcoming' => 1, 'cancelled' => 1, 'value' => 150000, 'commission' => 5000,
-            'earned' => 144000, 'upcoming_value' => 50000, 'expected' => 47500,
+            'earned' => 146500, 'upcoming_value' => 50000, 'expected' => 47500,
         ], $this->report($this->owner)->totals());
 
         $months = $this->report($this->owner)->months();
         $this->assertCount(12, $months);
         $this->assertSame([0, 1, 0, 1], [$months['2026-01']['count'], $months['2026-03']['count'], $months['2026-06']['count'], $months['2026-07']['count']]);
-        $this->assertSame(41500.0, $months['2026-05']['earned']);
-        $this->assertEqualsWithDelta(144000 + 47500, $this->report($this->owner)->bookings()->get()->sum('earned'), 0.001); // the list adds up to the totals
+        $this->assertSame(44000.0, $months['2026-05']['earned']);
+        $this->assertEqualsWithDelta(146500 + 47500, $this->report($this->owner)->bookings()->get()->sum('earned'), 0.001); // the list adds up to the totals
     }
 
     public function test_the_first_and_last_day_belong_to_the_period(): void

@@ -6,6 +6,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\RefundStatus;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\Payout;
 use App\Models\Refund;
 use App\Models\User;
 use App\Notifications\BookingUpdate;
@@ -85,7 +86,7 @@ class RefundPayment
 
             // What the customer doesn't get back is for the owner, who lost the date.
             $kept = $locked->payments()->where('status', PaymentStatus::Completed)->get()->sum(fn (Payment $payment) => $payment->refundablePaisa());
-            $locked->payout?->reduceTo($kept);
+            Payout::afterCancelling($locked, $kept);
 
             return array_filter($refunds);
         });

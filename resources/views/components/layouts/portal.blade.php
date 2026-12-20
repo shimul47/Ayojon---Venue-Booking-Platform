@@ -36,7 +36,7 @@
     <div class="flex flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row">
         {{-- Sidebar: a scrollable row on small screens, a column on large screens --}}
         <aside class="lg:w-60 lg:shrink-0">
-            <nav class="flex gap-1 overflow-x-auto rounded-lg border border-zinc-200 bg-white p-2 lg:flex-col lg:p-3">
+            <nav class="relative flex gap-1 overflow-x-auto rounded-lg border border-zinc-200 bg-white p-2 lg:flex-col lg:p-3">
                 {{ $sidebar ?? '' }}
             </nav>
         </aside>

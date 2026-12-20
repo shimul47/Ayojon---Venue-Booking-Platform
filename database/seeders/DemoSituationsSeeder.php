@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Actions\Bookings\RequestBooking;
 use App\Actions\Payments\RefundPayment;
-use App\Enums\CommissionStatus;
 use App\Enums\ExpiryReason;
 use App\Enums\PaymentStatus;
 use App\Enums\PayoutStatus;
@@ -183,14 +182,18 @@ class DemoSituationsSeeder extends Seeder
 
     private function money(): void
     {
-        $booking = $this->completed($this->sadia, 12, 3, 'pay the payout and the commission of this one', settled: false);
-        $booking->commission->update(['due_on' => today()->addDays(30)]); // not overdue soon, that would hide Karim's venues
+        // Today's rule: the commission was kept from the down payment, the owner gets the rest.
+        $booking = $this->completed($this->sadia, 12, 3, 'pay the payout of this one: the down payment less the commission');
         $this->guide($booking, 'admin', 'Owner payouts: record that this one is paid');
-        $this->guide($booking, 'karim', 'Payouts and commission: pay this commission with the test card');
+
+        // Bookings made before 21 Dec 2026: the whole down payment went to the owner, who pays the commission.
+        $booking = $this->completed($this->sadia, 12, 3, 'an older booking: pay its commission', oldTerms: true);
+        $booking->commission->update(['due_on' => today()->addDays(30)]); // not overdue soon, that would hide Karim's venues
+        $this->guide($booking, 'karim', 'Payouts and commission: pay the commission of this older booking with the test card');
 
         $tanvir = User::where('email', 'tanvir@ayojon.test')->firstOrFail();
-        $this->completed($this->farhan, 25, 12, 'its commission is overdue', $tanvir, settled: false);
-        $this->guide(null, 'tanvir', 'Commission overdue: these venues are hidden until it is paid');
+        $this->completed($this->farhan, 25, 12, 'an older booking whose commission is overdue', $tanvir, oldTerms: true);
+        $this->guide(null, 'tanvir', 'Commission overdue (older booking): these venues are hidden until it is paid');
     }
 
     private function messagesAndLeads(): void
@@ -285,12 +288,18 @@ class DemoSituationsSeeder extends Seeder
         return $booking;
     }
 
-    /** An event that was between $from and $to days ago. */
-    private function completed(User $customer, int $from, int $to, string $note, ?User $owner = null, bool $settled = true): Booking
+    /**
+     * An event that was between $from and $to days ago.
+     * $oldTerms: made under the rule before 21 Dec 2026, so the owner still owes the commission (unpaid).
+     */
+    private function completed(User $customer, int $from, int $to, string $note, ?User $owner = null, bool $oldTerms = false): Booking
     {
         $owner ??= $this->karim;
-        $booking = $this->at(now()->subDays($from + 14), function () use ($customer, $owner, $from, $to, $note): Booking {
+        $booking = $this->at(now()->subDays($from + 14), function () use ($customer, $owner, $from, $to, $note, $oldTerms): Booking {
             $booking = $this->book($customer, $owner, -$from, -$to, $note);
+            if ($oldTerms) {
+                $booking->forceFill(['owner_payout_amount' => $booking->down_payment_amount])->save();
+            }
             $booking->approve($owner);
             $this->confirm($booking);
 
@@ -300,9 +309,6 @@ class DemoSituationsSeeder extends Seeder
 
         $booking->markBalancePaid($owner);
         $booking->payout->forceFill(['status' => PayoutStatus::Ready])->save();
-        if ($settled) { // otherwise it is overdue after a week, and the owner's venues are hidden
-            $booking->commission->settle(CommissionStatus::Paid, ['method' => 'bkash', 'transaction_id' => 'DEMO'.$booking->id, 'paid_at' => now()]);
-        }
 
         return $booking->load(['payout', 'commission']);
     }

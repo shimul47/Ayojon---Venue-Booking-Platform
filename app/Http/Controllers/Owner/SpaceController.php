@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Owner\SpaceRequest;
 use App\Models\Space;
 use App\Models\Venue;
-use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -17,6 +16,7 @@ class SpaceController extends Controller
     public function create(Venue $venue): View
     {
         Gate::authorize('update', $venue);
+
         return view('owner.spaces.create', ['venue' => $venue, 'space' => new Space(['is_active' => true]), ...$this->commission($venue)]);
     }
 
@@ -38,6 +38,7 @@ class SpaceController extends Controller
     {
         Gate::authorize('update', $venue);
         $space->load('slots');
+
         return view('owner.spaces.edit', ['venue' => $venue, 'space' => $space, ...$this->commission($venue)]);
     }
 
@@ -49,6 +50,7 @@ class SpaceController extends Controller
             $this->syncSlots($space, $request->slotsData());
             $venue->markChangedByOwner();
         });
+
         return redirect()->route('owner.venues.edit', $venue)->with('status', '"'.$space->name.'" saved.');
     }
 
@@ -57,6 +59,7 @@ class SpaceController extends Controller
         Gate::authorize('update', $venue);
         $space->delete(); // soft delete; past bookings keep pointing to it
         $venue->markChangedByOwner();
+
         return back()->with('status', '"'.$space->name.'" was removed.');
     }
 
@@ -81,6 +84,6 @@ class SpaceController extends Controller
     /** Commission info shown in the space editor. */
     private function commission(Venue $venue): array
     {
-        return ['commissionRate' => $venue->commissionRate(), 'commissionDueDays' => Settings::commissionDueDays()];
+        return ['commissionRate' => $venue->commissionRate()];
     }
 }

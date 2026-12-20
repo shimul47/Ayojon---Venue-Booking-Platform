@@ -12,7 +12,6 @@ use App\Models\City;
 use App\Models\Commission;
 use App\Models\Payout;
 use App\Models\Permission;
-use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Models\Venue;
 use App\Models\VenueCategory;
@@ -41,7 +40,7 @@ class OwnerMoneyTest extends TestCase
 
     private Venue $venue;
 
-    private Booking $booking; // ৳45,000 total, ৳9,000 down payment, ৳2,250 commission
+    private Booking $booking; // ৳45,000 total, ৳9,000 down payment, ৳2,250 commission kept from it, ৳6,750 payout
 
     private array $sessions = []; // by idempotency key
 
@@ -72,7 +71,7 @@ class OwnerMoneyTest extends TestCase
         $this->actingAs($this->customer)->post(route('bookings.store', $this->venue), ['space_id' => $this->venue->spaces()->first()->id, 'guest_count' => 200, 'date' => today()->addDays($days)->toDateString()])->assertSessionHasNoErrors();
         $booking = Booking::latest('id')->first();
         $booking->approve($this->owner);
-        $booking->forceFill(['coupon_discount' => 9000 - $paid, 'amount_paid_online' => $paid])->save();
+        $booking->forceFill(['coupon_discount' => $booking->down_payment_amount - $paid, 'amount_paid_online' => $paid])->save();
         $booking->payments()->make(['invoice_number' => 'INV-'.$booking->id, 'amount' => $paid])
             ->forceFill(['status' => 'completed', 'gateway_trx_id' => 'pi_down_'.$booking->id, 'paid_at' => now()])->save();
         $this->assertTrue($booking->confirm('paid'));
@@ -115,9 +114,11 @@ class OwnerMoneyTest extends TestCase
         $this->sessions[$key] = [...$this->sessions[$key], 'status' => 'complete', 'payment_status' => 'paid', 'payment_intent' => 'pi_commission', ...$data];
     }
 
-    /** The event is over: the scheduler completes the booking. */
+    /** An older booking (before 21 Dec 2026): the whole down payment went to the owner, who pays the commission after the event. */
     private function commission(): Commission
     {
+        $this->booking->forceFill(['owner_payout_amount' => '9000.00'])->save();
+        Payout::sole()->update(['amount' => '9000.00']);
         $this->travelTo($this->booking->booking_date->copy()->addDay()->setTime(10, 0));
         $this->artisan('bookings:process');
 
@@ -136,7 +137,7 @@ class OwnerMoneyTest extends TestCase
 
     private function markPaid(Payout $payout, array $data = [])
     {
-        return $this->actingAs($this->admin)->post(route('admin.payouts.paid', $payout), ['transaction_id' => 'TRX12345', 'expected' => 900000,
+        return $this->actingAs($this->admin)->post(route('admin.payouts.paid', $payout), ['transaction_id' => 'TRX12345', 'expected' => 675000,
             'account' => $this->owner->payoutAccount()->first()?->fingerprint() ?? 'none', ...$data]);
     }
 
@@ -148,7 +149,7 @@ class OwnerMoneyTest extends TestCase
     public function test_a_payout_is_held_until_the_day_after_the_event_and_then_paid(): void
     {
         $payout = Payout::sole();
-        $this->assertSame(['9000.00', PayoutStatus::OnHold, $this->owner->id], [$payout->amount, $payout->status, $payout->owner_id]);
+        $this->assertSame(['6750.00', PayoutStatus::OnHold, $this->owner->id], [$payout->amount, $payout->status, $payout->owner_id]);
         $this->account()->assertSessionHasNoErrors();
 
         $this->travelTo($this->booking->booking_date->copy()->setTime(23, 0));
@@ -167,9 +168,9 @@ class OwnerMoneyTest extends TestCase
 
         $payout->refresh();
         $this->assertSame([PayoutStatus::Paid, 'TRX12345', 'bKash, 01712345678, Nusrat Events', $this->admin->id], [$payout->status, $payout->transaction_id, $payout->paid_to, $payout->paid_by]);
-        Notification::assertSentTo($this->owner, OwnerMoneyUpdate::class, fn ($n) => str_contains($n->lines[0], '৳9,000') && $n->toMail($this->owner) && $n->toArray($this->owner));
+        Notification::assertSentTo($this->owner, OwnerMoneyUpdate::class, fn ($n) => str_contains($n->lines[0], '৳6,750') && $n->toMail($this->owner) && $n->toArray($this->owner));
         $this->get(route('admin.payouts.show', $payout))->assertOk()->assertSee('TRX12345')->assertDontSee('Mark as paid');
-        $this->actingAs($this->owner)->get(route('owner.money.index'))->assertOk()->assertSee('TRX12345');
+        $this->actingAs($this->owner)->get(route('owner.money.index'))->assertOk()->assertSee('TRX12345')->assertSee('৳9,000 − ৳2,250 commission')->assertDontSee('Commission to pay');
         $this->get(route('owner.bookings.show', $this->booking))->assertOk()->assertSee('(paid)');
     }
 
@@ -204,7 +205,7 @@ class OwnerMoneyTest extends TestCase
         $this->travelTo($this->booking->booking_date->copy()->subDays(5)->setTime(10, 0));
         $this->cancelByCustomer(450000);
         $payout = Payout::sole();
-        $this->assertSame(['4500.00', PayoutStatus::OnHold], [$payout->amount, $payout->status]);
+        $this->assertSame(['4500.00', PayoutStatus::OnHold], [$payout->amount, $payout->status]); // half of ৳9,000, no commission
         Notification::assertSentTo($this->owner, BookingUpdate::class, fn ($n) => $n->event === 'cancelled' && str_contains(implode(' ', $n->toMail($this->owner)->introLines), 'still receive ৳4,500'));
         $this->actingAs($this->owner)->get(route('owner.bookings.show', $this->booking))->assertOk()->assertSee('You receive ৳4,500');
 
@@ -219,9 +220,9 @@ class OwnerMoneyTest extends TestCase
         $this->cancelByCustomer(900000);
         $this->assertSame(PayoutStatus::Cancelled, Payout::sole()->status);
 
-        // Nothing back: the owner gets what the customer paid. The coupon part was never paid by anyone.
+        // Nothing back: the owner gets what the customer paid, with no commission. The coupon part was never paid by anyone.
         $this->booking = $this->confirmedBooking(2, '7000.00');
-        $this->assertSame('9000.00', $this->booking->payout->amount);
+        $this->assertSame('6750.00', $this->booking->payout->amount);
         $this->cancelByCustomer(0);
         $this->assertSame(['7000.00', PayoutStatus::OnHold], [$this->booking->payout()->first()->amount, $this->booking->payout()->first()->status]);
     }
@@ -230,23 +231,60 @@ class OwnerMoneyTest extends TestCase
     {
         Payout::sole()->forceFill(['status' => 'paid'])->save();
         $this->cancelByCustomer(900000);
-        $this->assertSame([PayoutStatus::Paid, '9000.00'], [Payout::sole()->status, Payout::sole()->amount]);
-        $this->assertStringContainsString('৳9,000 to get back', Payout::sole()->note);
+        $this->assertSame([PayoutStatus::Paid, '6750.00'], [Payout::sole()->status, Payout::sole()->amount]);
+        $this->assertStringContainsString('৳6,750 to get back', Payout::sole()->note);
     }
 
-    public function test_release_on_confirmation_when_the_setting_says_so(): void
+    public function test_the_whole_down_payment_when_cancelled_with_nothing_back(): void
     {
-        PlatformSetting::where('key', 'payout_release_trigger')->first()->update(['value' => 'on_confirmation']);
-        $this->assertTrue($this->confirmedBooking(20)->payout->release_on->isToday());
+        $this->travelTo($this->booking->booking_date->copy()->subDay()->setTime(10, 0));
+        $this->cancelByCustomer(0);
+        $payout = Payout::sole();
+        $this->assertSame(['9000.00', PayoutStatus::OnHold, 'The booking was cancelled, so no commission is taken'], [$payout->amount, $payout->status, $payout->note]);
+        $this->actingAs($this->owner)->get(route('owner.bookings.show', $this->booking))->assertOk()->assertSee('৳9,000 of the down payment, with no commission taken');
+
+        $this->travelTo($this->booking->booking_date->copy()->addDays(2));
+        $this->artisan('bookings:process');
+        $this->artisan('payouts:release');
+        $this->assertSame([PayoutStatus::Ready, 0], [$payout->fresh()->status, Commission::count()]);
+    }
+
+    public function test_the_down_payment_is_never_less_than_the_commission(): void
+    {
+        $space = $this->venue->spaces()->first();
+        $space->update(['down_payment_value' => 1]); // ৳450, less than the ৳2,250 commission
+        $booking = $this->confirmedBooking(20, '2250.00');
+        $this->assertSame(['2250.00', '2250.00', '0.00', '42750.00'], [$booking->down_payment_amount, $booking->commission_amount, $booking->owner_payout_amount, $booking->balance_due_at_venue]);
+        $this->assertNull($booking->payout); // all of it is our commission: nothing to pay out, nothing to owe
+        $this->actingAs($this->owner)->get(route('owner.bookings.show', $booking))->assertOk()->assertSee('−৳2,250')->assertDontSee('you pay after the event');
+
+        // Cancelled late: no event, no commission, so the owner gets what the customer doesn't get back.
+        $this->booking = $booking;
+        $this->travelTo($booking->booking_date->copy()->subDays(5)->setTime(10, 0));
+        $this->cancelByCustomer(112500);
+        $this->assertSame(['1125.00', PayoutStatus::OnHold], [$booking->payout()->first()->amount, $booking->payout()->first()->status]);
+
+        $space->update(['down_payment_type' => 'fixed', 'down_payment_value' => 1000]);
+        $this->assertSame('৳1,000 fixed, at least 5%', $space->fresh()->downPaymentLabel());
+        $this->assertSame('5%', $space->fresh()->forceFill(['down_payment_type' => 'percent', 'down_payment_value' => 2])->downPaymentLabel());
+    }
+
+    public function test_a_completed_booking_has_no_commission_to_pay(): void
+    {
+        $this->travelTo($this->booking->booking_date->copy()->addDay()->setTime(10, 0));
+        $this->artisan('bookings:process');
+        $this->assertSame([BookingStatus::Completed, 0], [$this->booking->fresh()->status, Commission::count()]);
+        $this->actingAs($this->owner)->get(route('owner.money.index'))->assertOk()->assertDontSee('Commission to pay')->assertSee("You don't pay us anything", false);
+        $this->get(route('owner.reports.index'))->assertOk()->assertSee('৳42,750'); // 6,750 + 36,000 at the venue
     }
 
     public function test_admin_changes_an_amount(): void
     {
         $payout = Payout::sole();
         $adjust = fn (string $amount, int $expected) => $this->actingAs($this->admin)->post(route('admin.payouts.adjust', $payout), ['amount' => $amount, 'expected' => $expected, 'note' => 'Air conditioning broke']);
-        $adjust('9000.01', 900000)->assertSessionHasErrors('amount');
-        $adjust('7000', 900000)->assertSessionHas('status');
-        $adjust('5000', 900000)->assertSessionHas('error'); // an old page
+        $adjust('9000.01', 675000)->assertSessionHasErrors('amount'); // up to the whole down payment: that gives the commission back
+        $adjust('7000', 675000)->assertSessionHas('status');
+        $adjust('5000', 675000)->assertSessionHas('error'); // an old page
         $this->assertSame(['7000.00', 'Air conditioning broke'], [$payout->fresh()->amount, $payout->fresh()->note]);
         $adjust('0', 700000)->assertSessionHas('status');
         $this->assertSame(PayoutStatus::Cancelled, $payout->fresh()->status);
