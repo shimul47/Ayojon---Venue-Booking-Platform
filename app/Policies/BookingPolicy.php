@@ -16,11 +16,21 @@ class BookingPolicy
             || $user->hasPermission('bookings.view');
     }
 
+    /** The customer pays the down payment after approval, before the deadline, and never twice. */
+    public function pay(User $user, Booking $booking): bool
+    {
+        return $booking->user_id === $user->id
+            && $booking->status === BookingStatus::Approved
+            && $booking->pay_by->isFuture()
+            && $booking->payments()->inReview()->doesntExist();
+    }
+
     /** The customer can cancel before paying. */
     public function cancel(User $user, Booking $booking): bool
     {
         return $booking->user_id === $user->id
-            && in_array($booking->status, [BookingStatus::Pending, BookingStatus::Approved], true);
+            && in_array($booking->status, [BookingStatus::Pending, BookingStatus::Approved], true)
+            && $booking->payments()->inReview()->doesntExist();
     }
 
     /** The owner approves or rejects a new request. */

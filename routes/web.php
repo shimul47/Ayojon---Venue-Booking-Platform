@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Owner;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PresetController;
 use App\Http\Controllers\VenueController;
 use App\Http\Controllers\WishlistController;
@@ -27,6 +28,10 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::get('my-bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('my-bookings/{booking:booking_code}', [BookingController::class, 'show'])->name('bookings.show');
     Route::post('my-bookings/{booking:booking_code}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::post('my-bookings/{booking:booking_code}/pay', [PaymentController::class, 'store'])->middleware('throttle:10,1')->name('bookings.pay');
+    Route::get('my-bookings/{booking:booking_code}/payment', [PaymentController::class, 'return'])->name('bookings.payment.return'); // back from Stripe
+    Route::post('my-bookings/{booking:booking_code}/coupon', [PaymentController::class, 'applyCoupon'])->middleware('throttle:10,1')->name('bookings.coupon.apply');
+    Route::delete('my-bookings/{booking:booking_code}/coupon', [PaymentController::class, 'removeCoupon'])->name('bookings.coupon.remove');
 
     Route::get('wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
     Route::post('venues/{venue:slug}/wishlist', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
@@ -109,4 +114,6 @@ Route::middleware(['auth', 'role:moderator,super_admin'])->prefix('admin')->name
         Route::post('venues/{venue}/suspend', 'suspend')->name('venues.suspend');
         Route::post('venues/{venue}/reactivate', 'reactivate')->name('venues.reactivate');
     });
+
+    Route::resource('coupons', Admin\CouponController::class)->except(['show', 'destroy'])->middleware('can:coupons.manage');
 });

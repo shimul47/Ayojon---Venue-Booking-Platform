@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Bookings\RequestBooking;
+use App\Actions\Payments\PayDownPayment;
 use App\Enums\BookingMode;
 use App\Enums\BookingStatus;
 use App\Exceptions\SlotTakenException;
@@ -10,6 +11,7 @@ use App\Http\Requests\BookingRequest;
 use App\Models\Booking;
 use App\Models\CustomerPreset;
 use App\Models\Venue;
+use App\Services\Stripe\StripeException;
 use App\Support\Occupancy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,10 +87,18 @@ class BookingController extends Controller
         return view('bookings.show', compact('booking'));
     }
 
-    public function cancel(Request $request, Booking $booking): RedirectResponse
+    public function cancel(Request $request, Booking $booking, PayDownPayment $payments): RedirectResponse
     {
         Gate::authorize('cancel', $booking);
         $reason = $request->validate(['reason' => ['nullable', 'string', 'max:255']])['reason'] ?? null;
+        try {
+            $payments->closeOpen($booking, 'The booking was cancelled'); // confirms the booking instead if it was just paid
+        } catch (StripeException $e) {
+            report($e);
+
+            return redirect()->route('bookings.show', $booking)
+                ->with('error', 'We could not check if your payment went through, so nothing was cancelled. Please try again in a few minutes.');
+        }
         $booking->cancel($request->user(), $reason)
             ? session()->flash('status', 'Request cancelled. Nothing was charged.')
             : session()->flash('error', 'This booking can no longer be cancelled here.');

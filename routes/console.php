@@ -11,3 +11,6 @@ Artisan::command('inspire', function () {
 // Booking deadlines (expire unanswered/unpaid requests, complete past bookings).
 // Locally: run "php artisan schedule:work" in a second terminal.
 Schedule::command('bookings:process')->everyMinute()->withoutOverlapping();
+
+// Payments of customers who didn't come back from the payment page.
+Schedule::command('payments:check')->everyMinute()->withoutOverlapping();

@@ -44,6 +44,13 @@
             <dd>{{ taka($booking->balance_due_at_venue) }} @if ($booking->balance_status === 'paid') <span class="text-xs text-zinc-500">(paid)</span> @endif</dd>
         </div>
 
+        @foreach ($booking->payments->where('status', App\Enums\PaymentStatus::Completed) as $payment)
+            <div class="flex justify-between gap-4">
+                <dt class="text-zinc-600">Paid by card, {{ $payment->paid_at->format('j M Y, g:i A') }}</dt>
+                <dd>{{ taka($payment->amount) }} <span class="block break-all text-right text-xs text-zinc-500">{{ $payment->gateway_trx_id }}</span></dd>
+            </div>
+        @endforeach
+
         @if ($forOwner)
             <div class="mt-3 border-t border-zinc-200 pt-3"></div>
             <div class="flex justify-between gap-4"><dt class="text-zinc-600">You receive from {{ config('app.name') }} (the down payment)</dt><dd>{{ taka($booking->owner_payout_amount) }}</dd></div>
@@ -53,7 +60,7 @@
             </div>
         @else
             <div class="mt-3 border-t border-zinc-200 pt-3"></div>
-            <div class="flex justify-between gap-4"><dt class="font-semibold">To pay online</dt><dd class="font-semibold">{{ taka($booking->amount_paid_online) }}</dd></div>
+            <div class="flex justify-between gap-4"><dt class="font-semibold">{{ $booking->confirmed_at ? 'Paid online' : 'To pay online' }}</dt><dd class="font-semibold">{{ taka($booking->amount_paid_online) }}</dd></div>
         @endif
     </dl>
 </x-card>

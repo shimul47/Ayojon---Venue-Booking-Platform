@@ -1,6 +1,9 @@
 {{-- Customer: one booking, what happens next, cancel. --}}
 @use('App\Enums\BookingStatus')
 
+@use('App\Enums\PaymentStatus')
+@php($payment = $booking->status === BookingStatus::Approved ? $booking->payments->last() : null)
+
 <x-layouts.public :title="'Booking '.$booking->booking_code">
     <a href="{{ route('bookings.index') }}" class="text-sm underline underline-offset-4">&larr; My bookings</a>
 
@@ -24,6 +27,10 @@
                             The time is held for you until then. We will email you.
                             @break
                         @case(BookingStatus::Approved)
+                            @if ($booking->payments->contains('status', PaymentStatus::Review))
+                                We received a payment, but we need to check it by hand. Your time stays reserved. Please don't pay again.
+                                @break
+                            @endif
                             Approved! Pay the down payment of <strong>{{ taka($booking->amount_paid_online) }}</strong>
                             by <strong>{{ $booking->pay_by->format('j M, g:i A') }}</strong> to confirm, or the request expires.
                             @break
@@ -38,11 +45,37 @@
                     @endswitch
                 </p>
 
-                @if ($booking->status === BookingStatus::Approved)
-                    {{-- Online payment (SSLCommerz) arrives in the next phase. --}}
-                    <x-button type="button" class="mt-4 w-full" disabled>Pay {{ taka($booking->amount_paid_online) }} online (coming soon)</x-button>
-                @endif
+                @can('pay', $booking)
+                    @if ($payment?->status === PaymentStatus::Initiated)
+                        <p role="status" class="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">Your payment is not finished yet. You can continue where you left off.</p>
+                    @elseif ($payment?->status === PaymentStatus::Failed)
+                        <p role="alert" class="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{{ $payment->failure_reason }}. You can try again.</p>
+                    @endif
+                    <form method="POST" action="{{ route('bookings.pay', $booking) }}" class="mt-4">
+                        @csrf
+                        <x-button class="w-full">{{ (float) $booking->amount_paid_online > 0 ? 'Pay '.taka($booking->amount_paid_online).' online' : 'Confirm booking' }}</x-button>
+                    </form>
+                @endcan
             </x-card>
+
+            @can('pay', $booking)
+                <x-card title="Coupon">
+                    @if ($booking->coupon)
+                        <p class="text-sm"><span class="font-semibold">{{ $booking->coupon->code }}</span>: you save {{ taka($booking->coupon_discount) }}.</p>
+                        <form method="POST" action="{{ route('bookings.coupon.remove', $booking) }}" class="mt-3">
+                            @csrf
+                            @method('DELETE')
+                            <x-button variant="link">Remove coupon</x-button>
+                        </form>
+                    @else
+                        <form method="POST" action="{{ route('bookings.coupon.apply', $booking) }}" class="space-y-3">
+                            @csrf
+                            <x-input name="coupon" label="Coupon code" maxlength="30" autocomplete="off" required />
+                            <x-button variant="secondary" class="w-full">Apply</x-button>
+                        </form>
+                    @endif
+                </x-card>
+            @endcan
 
             @can('cancel', $booking)
                 <x-card title="Cancel request">

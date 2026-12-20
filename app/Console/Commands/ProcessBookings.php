@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 /**
  * Runs every minute (routes/console.php):
  *  - pending requests the owner didn't answer by respond_by → expired (owner_no_response)
- *  - approved bookings not paid by pay_by → expired (payment_timeout)
+ *  - approved bookings not paid by pay_by → expired (payment_timeout), unless a payment may still arrive
  *  - confirmed bookings whose event date has passed → completed
  * Expired bookings free their time.
  */
@@ -26,7 +26,7 @@ class ProcessBookings extends Command
         );
         $notPaid = $this->each(
             Booking::where('status', BookingStatus::Approved)->where('pay_by', '<=', now()),
-            fn (Booking $b) => $b->expire(ExpiryReason::PaymentTimeout),
+            fn (Booking $b) => ! $b->mayStillBePaid() && $b->expire(ExpiryReason::PaymentTimeout),
         );
         $completed = $this->each(
             Booking::where('status', BookingStatus::Confirmed)->whereDate('booking_date', '<', today()),

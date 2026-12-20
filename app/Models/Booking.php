@@ -78,6 +78,17 @@ class Booking extends Model
         return $this->hasMany(BookingStatusHistory::class)->orderBy('id');
     }
 
+    /** Attempts to pay the down payment online. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderBy('id');
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
     public function occupancies(): HasMany
     {
         return $this->hasMany(SpaceOccupancy::class);
@@ -144,6 +155,30 @@ class Booking extends Model
         return $changed;
     }
 
+    /** The down payment is settled. Call notifyConfirmed() once the surrounding transaction is done. */
+    public function confirm(string $note): bool
+    {
+        return $this->transition(BookingStatus::Confirmed, [BookingStatus::Approved], null, $note, ['confirmed_at' => now()]);
+    }
+
+    /**
+     * A payment page is open, so the customer may have paid, or be paying right now.
+     * Stripe closes the page at the deadline, or 35 minutes after it was opened; payments:check then notices that.
+     * If Stripe can't be reached, gives up a day after the deadline.
+     */
+    public function mayStillBePaid(): bool
+    {
+        return $this->status === BookingStatus::Approved
+            && $this->pay_by->gt(now()->subDay())
+            && $this->payments()->open()->exists();
+    }
+
+    public function notifyConfirmed(): void
+    {
+        $this->customer->notify(new BookingUpdate($this, 'confirmed'));
+        $this->venue->owner->notify(new BookingUpdate($this, 'confirmed'));
+    }
+
     /** Customer cancels before paying. (Cancelling a paid booking, with a refund, comes with payments.) */
     public function cancel(User $by, ?string $reason): bool
     {
@@ -207,7 +242,11 @@ class Booking extends Model
     {
         return DB::transaction(function () use ($to, $from, $by, $note, $changes) {
             $locked = static::whereKey($this->id)->lockForUpdate()->first();
-            if (! in_array($locked->status, $from, true)) {
+            // The customer paid, but the payment needs a manual check: the booking may only become confirmed.
+            $inReview = $locked->status === BookingStatus::Approved && $to !== BookingStatus::Confirmed
+                && $locked->payments()->inReview()->exists();
+
+            if ($inReview || ! in_array($locked->status, $from, true)) {
                 $this->setRawAttributes($locked->getAttributes(), true);
 
                 return false;

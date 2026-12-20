@@ -10,7 +10,7 @@ use Illuminate\Notifications\Notification;
 
 /**
  * Email + in-app notification for a booking event.
- * Events: requested (to owner), approved / rejected (to customer), cancelled (to owner), expired (to both).
+ * Events: requested (to owner), approved / rejected (to customer), cancelled (to owner), confirmed / expired (to both).
  */
 class BookingUpdate extends Notification
 {
@@ -65,6 +65,7 @@ class BookingUpdate extends Notification
             'requested' => "New booking request $code",
             'approved' => "Request $code approved – pay to confirm",
             'rejected' => "Request $code was not accepted",
+            'confirmed' => "Booking $code is confirmed",
             'cancelled' => "Request $code was cancelled",
             'expired' => "Request $code expired",
             default => "Update on booking $code",
@@ -93,6 +94,15 @@ class BookingUpdate extends Notification
                 'Reason: '.$b->rejection_reason,
                 'The date is free again. You can look for another venue.',
             ],
+            'confirmed' => $this->isOwner($notifiable)
+                ? [
+                    "{$b->customer->name} paid the down payment. The booking for $space on $when is confirmed.",
+                    'The customer pays the rest, '.taka($b->balance_due_at_venue).', at the venue.',
+                ]
+                : [
+                    "Your booking for $space on $when is confirmed.",
+                    'You paid '.taka($b->amount_paid_online).' online. Pay the rest, '.taka($b->balance_due_at_venue).', at the venue.',
+                ],
             'cancelled' => [
                 "{$b->customer->name} cancelled the request for $space on $when.",
                 'The date is free again.',
