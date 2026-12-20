@@ -1,6 +1,24 @@
 <x-layouts.admin title="Platform overview">
     <h1 class="mb-6 text-2xl font-bold sm:text-3xl">Platform overview</h1>
 
+    @if ($figures)
+        @php
+            [$this_, $last] = [$figures['this'], $figures['last']];
+            $bookings = fn ($totals) => $totals['completed'] + $totals['upcoming'];
+            $value = fn ($totals) => $totals['value'] + $totals['upcoming_value'];
+        @endphp
+        <div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-stat label="Events this month" :value="number_format($bookings($this_))" :hint="'Last month: '.number_format($bookings($last))" />
+            <x-stat label="Booking value this month" :value="taka($value($this_))" :hint="'Last month: '.taka($value($last))" />
+            <x-stat label="Commission earned this month" :value="taka($this_['commission'])" :hint="'From '.$this_['completed'].' completed '.Str::plural('event', $this_['completed']).'. Last month: '.taka($last['commission'])" />
+            <x-stat label="Active venues" :value="number_format($figures['venues'])" hint="Customers can find them now" />
+        </div>
+        <div class="mb-4 grid gap-4 xl:grid-cols-2">
+            <x-bar-chart title="Bookings per month" hint="Confirmed and completed, by month of the event" :months="$figures['months']" value="count" />
+            <x-bar-chart title="Booking value per month" hint="Total price, by month of the event" :months="$figures['months']" value="value" money />
+        </div>
+    @endif
+
     <div class="grid gap-4 lg:grid-cols-2">
         <x-card title="Needs your attention">
             <ul class="divide-y divide-zinc-200 text-sm">

@@ -130,6 +130,10 @@ Route::middleware(['auth', 'verified', 'role:owner'])->prefix('owner')->name('ow
     Route::put('leads/{lead}', [Owner\LeadController::class, 'update'])->name('leads.update');
     Route::post('leads/{lead}/notes', [Owner\LeadController::class, 'note'])->name('leads.note');
 
+    Route::get('reports', [Owner\ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/csv', [Owner\ReportController::class, 'csv'])->middleware('throttle:20,1')->name('reports.csv');
+    Route::get('reports/pdf', [Owner\ReportController::class, 'pdf'])->middleware('throttle:20,1')->name('reports.pdf');
+
     Route::get('calendar', [Owner\AvailabilityController::class, 'index'])->name('calendar');
     Route::post('calendar/blocks', [Owner\AvailabilityController::class, 'store'])->name('blocks.store');
     Route::delete('calendar/blocks/{block}', [Owner\AvailabilityController::class, 'destroy'])->name('blocks.destroy');
@@ -232,6 +236,12 @@ Route::middleware(['auth', 'role:moderator,super_admin'])->prefix('admin')->name
         Route::get('{list}', 'index')->whereIn('list', array_keys(Admin\ContentController::LISTS))->name('index');
         Route::post('{list}', 'store')->whereIn('list', array_keys(Admin\ContentController::LISTS))->name('store');
         Route::put('{list}/{id}', 'update')->whereIn('list', array_keys(Admin\ContentController::LISTS))->whereNumber('id')->name('update');
+    });
+
+    Route::middleware('can:reports.view')->controller(Admin\ReportController::class)->prefix('reports')->name('reports.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('csv', 'csv')->middleware('throttle:20,1')->name('csv');
+        Route::get('pdf', 'pdf')->middleware('throttle:20,1')->name('pdf');
     });
 
     Route::get('activity', Admin\ActivityController::class)->middleware('role:super_admin')->name('activity');

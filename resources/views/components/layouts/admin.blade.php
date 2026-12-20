@@ -7,6 +7,7 @@
 <x-layouts.portal :title="$title" portal="Admin portal" dark>
     <x-slot:sidebar>
         <x-sidebar-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">Dashboard</x-sidebar-link>
+        @can('reports.view') <x-sidebar-link :href="route('admin.reports.index')" :active="request()->routeIs('admin.reports.*')">Reports</x-sidebar-link> @endcan
         @can('venues.moderate') <x-sidebar-link :href="route('admin.venues.index')" :active="request()->routeIs('admin.venues.*')">Venue approvals</x-sidebar-link> @endcan
         @can('reviews.moderate') <x-sidebar-link :href="route('admin.reviews.index')" :active="request()->routeIs('admin.reviews.*')">Reviews</x-sidebar-link> @endcan
         @can('users.manage') <x-sidebar-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">{{ auth()->user()->isSuperAdmin() ? 'Users and moderators' : 'Users' }}</x-sidebar-link> @endcan

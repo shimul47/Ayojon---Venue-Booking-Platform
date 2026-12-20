@@ -20,13 +20,6 @@
         </div>
     @endif
 
-    @if ($pendingRequests)
-        <div role="status" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            <span>You have <strong>{{ $pendingRequests }}</strong> booking {{ Str::plural('request', $pendingRequests) }} waiting for your answer.</span>
-            <x-button :href="route('owner.bookings.index')" size="sm">Answer now</x-button>
-        </div>
-    @endif
-
     @if ($newLeads || $followUps)
         <div role="status" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-300 bg-white px-4 py-3 text-sm">
             <span>{{ collect([$newLeads ? $newLeads.' new '.Str::plural('lead', $newLeads) : null, $followUps ? $followUps.' to follow up now' : null])->filter()->implode(', ') }}.</span>
@@ -34,7 +27,53 @@
         </div>
     @endif
 
-    <x-card>
-        <p class="text-sm text-zinc-600">Your earnings and reports will appear here (Phase 14).</p>
-    </x-card>
+    <div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <x-stat label="Requests waiting for you" :value="$pendingCount" :hint="$pending->isNotEmpty() ? 'Answer the first by '.$pending->first()->respond_by->format('j M, g:i A') : null" />
+        <x-stat label="Upcoming bookings" :value="$upcomingCount" :hint="$upcoming->isNotEmpty() ? 'Next: '.$upcoming->first()->booking_date->format('j M Y') : null" />
+        <x-stat :label="'Earned in '.now()->year" :value="taka($year['earned'])" :hint="'After commission. '.taka($year['expected']).' more from confirmed events this year'" />
+        <x-stat label="Rating" :value="$rating !== null ? number_format($rating, 1).' of 5' : '–'" :hint="$reviewCount ? $reviewCount.' '.Str::plural('review', $reviewCount) : 'No reviews yet'" />
+    </div>
+
+    <div class="mb-4 grid items-start gap-4 xl:grid-cols-2">
+        <x-card title="Requests waiting for your answer">
+            <ul class="divide-y divide-zinc-200 text-sm">
+                @forelse ($pending as $booking)
+                    <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <span class="min-w-0">
+                            <span class="font-semibold">{{ $booking->customer->name }}</span>, {{ $booking->guest_count }} guests, {{ taka($booking->total_price) }}
+                            <span class="block text-zinc-600">{{ $booking->venue->name }} · {{ $booking->space->name }}, {{ $booking->whenLabel() }}</span>
+                            <span class="block text-xs text-zinc-500">Answer by {{ $booking->respond_by->format('j M, g:i A') }}</span>
+                        </span>
+                        <span class="flex gap-2">
+                            <form method="POST" action="{{ route('owner.bookings.approve', $booking) }}">@csrf <x-button size="sm">Approve</x-button></form>
+                            <x-button :href="route('owner.bookings.show', $booking)" variant="secondary" size="sm">Details or reject</x-button>
+                        </span>
+                    </li>
+                @empty
+                    <li class="text-zinc-600">No open requests.</li>
+                @endforelse
+            </ul>
+            @if ($pendingCount > $pending->count()) <x-button :href="route('owner.bookings.index')" variant="link">All {{ $pendingCount }} requests</x-button> @endif
+        </x-card>
+
+        <x-card title="Upcoming bookings">
+            <ul class="divide-y divide-zinc-200 text-sm">
+                @forelse ($upcoming as $booking)
+                    <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <span class="min-w-0">
+                            <span class="font-semibold">{{ $booking->whenLabel() }}</span>
+                            <span class="block text-zinc-600">{{ $booking->customer->name }}, {{ $booking->venue->name }} · {{ $booking->space->name }}</span>
+                        </span>
+                        <x-button :href="route('owner.bookings.show', $booking)" variant="secondary" size="sm">Open</x-button>
+                    </li>
+                @empty
+                    <li class="text-zinc-600">No confirmed bookings ahead.</li>
+                @endforelse
+            </ul>
+            @if ($upcomingCount > $upcoming->count()) <x-button :href="route('owner.bookings.index', ['tab' => 'upcoming'])" variant="link">All {{ $upcomingCount }} bookings</x-button> @endif
+        </x-card>
+    </div>
+
+    <x-bar-chart title="Bookings per month" hint="Confirmed and completed, by month of the event" :months="$months" value="count" />
+    <p class="mt-3 text-sm"><a href="{{ route('owner.reports.index') }}" class="underline underline-offset-4">More figures, CSV and PDF</a></p>
 </x-layouts.owner>

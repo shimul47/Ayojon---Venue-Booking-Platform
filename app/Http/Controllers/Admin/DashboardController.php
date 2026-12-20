@@ -13,6 +13,8 @@ use App\Models\Permission;
 use App\Models\Prospect;
 use App\Models\Review;
 use App\Models\Venue;
+use App\Queries\BookingReport;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -29,7 +31,21 @@ class DashboardController extends Controller
             'paymentsToCheck' => $user->can('refunds.manage') ? Payment::where('needs_attention', true)->count() : null,
             'readyPayouts' => $user->can('payouts.manage') ? Payout::where('status', PayoutStatus::Ready)->count() : null,
             'overdueCommissions' => $user->can('payouts.manage') ? Commission::overdue()->count() : null,
+            'figures' => $user->can('reports.view') ? $this->figures() : null,
             'granted' => collect(Permission::ALL)->filter(fn ($p, string $key) => $user->hasPermission($key)),
         ]);
+    }
+
+    private function figures(): array
+    {
+        $month = CarbonImmutable::today()->startOfMonth();
+        $last = $month->subMonth();
+
+        return [
+            'this' => (new BookingReport($month, $month->endOfMonth()->startOfDay()))->totals(),
+            'last' => (new BookingReport($last, $last->endOfMonth()->startOfDay()))->totals(),
+            'venues' => Venue::publiclyVisible()->count(),
+            'months' => BookingReport::aroundToday()->months(),
+        ];
     }
 }

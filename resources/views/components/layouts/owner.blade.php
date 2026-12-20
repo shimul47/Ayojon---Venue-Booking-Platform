@@ -19,6 +19,7 @@
         <x-sidebar-link :href="route('messages.index')" :active="request()->routeIs('messages.*', 'owner.bookings.message')">Messages{{ $unread ? " ($unread)" : '' }}</x-sidebar-link>
         <x-sidebar-link :href="route('owner.leads.index')" :active="request()->routeIs('owner.leads.*')">Leads</x-sidebar-link>
         <x-sidebar-link :href="route('owner.money.index')" :active="request()->routeIs('owner.money.*')">Payouts and commission</x-sidebar-link>
+        <x-sidebar-link :href="route('owner.reports.index')" :active="request()->routeIs('owner.reports.*')">Reports</x-sidebar-link>
         <x-sidebar-link :href="route('owner.reviews.index')" :active="request()->routeIs('owner.reviews.*')">Reviews</x-sidebar-link>
         <x-sidebar-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">Notifications{{ $news ? " ($news)" : '' }}</x-sidebar-link>
         <x-sidebar-link :href="route('owner.profile.edit')" :active="request()->routeIs('owner.profile.*')">Business profile</x-sidebar-link>
