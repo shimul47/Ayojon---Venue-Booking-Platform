@@ -28,6 +28,7 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::get('my-bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('my-bookings/{booking:booking_code}', [BookingController::class, 'show'])->name('bookings.show');
     Route::post('my-bookings/{booking:booking_code}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::post('my-bookings/{booking:booking_code}/cancel-paid', [BookingController::class, 'cancelPaid'])->name('bookings.cancel-paid');
     Route::post('my-bookings/{booking:booking_code}/pay', [PaymentController::class, 'store'])->middleware('throttle:10,1')->name('bookings.pay');
     Route::get('my-bookings/{booking:booking_code}/payment', [PaymentController::class, 'return'])->name('bookings.payment.return'); // back from Stripe
     Route::post('my-bookings/{booking:booking_code}/coupon', [PaymentController::class, 'applyCoupon'])->middleware('throttle:10,1')->name('bookings.coupon.apply');
@@ -113,6 +114,15 @@ Route::middleware(['auth', 'role:moderator,super_admin'])->prefix('admin')->name
         Route::post('venues/{venue}/reject', 'reject')->name('venues.reject');
         Route::post('venues/{venue}/suspend', 'suspend')->name('venues.suspend');
         Route::post('venues/{venue}/reactivate', 'reactivate')->name('venues.reactivate');
+    });
+
+    Route::middleware('can:refunds.manage')->controller(Admin\PaymentController::class)->prefix('payments')->name('payments.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('{payment}', 'show')->name('show');
+        Route::post('{payment}/refund', 'refund')->name('refund');
+        Route::post('{payment}/cancel-booking', 'cancelBooking')->name('cancel-booking');
+        Route::post('{payment}/accept', 'accept')->name('accept');
+        Route::post('{payment}/handled', 'handled')->name('handled');
     });
 
     Route::resource('coupons', Admin\CouponController::class)->except(['show', 'destroy'])->middleware('can:coupons.manage');

@@ -33,6 +33,14 @@ class BookingPolicy
             && $booking->payments()->inReview()->doesntExist();
     }
 
+    /** The customer can still cancel after paying, until the event starts. The refund policy decides what they get back. */
+    public function cancelPaid(User $user, Booking $booking): bool
+    {
+        return $booking->user_id === $user->id
+            && $booking->status === BookingStatus::Confirmed
+            && $booking->startsAt()->isFuture();
+    }
+
     /** The owner approves or rejects a new request. */
     public function respond(User $user, Booking $booking): bool
     {

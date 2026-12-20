@@ -14,3 +14,6 @@ Schedule::command('bookings:process')->everyMinute()->withoutOverlapping();
 
 // Payments of customers who didn't come back from the payment page.
 Schedule::command('payments:check')->everyMinute()->withoutOverlapping();
+
+// Refunds that couldn't be sent at once, or that Stripe is still working on.
+Schedule::command('refunds:process')->everyMinute()->withoutOverlapping();

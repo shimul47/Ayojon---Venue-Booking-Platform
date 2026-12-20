@@ -27,7 +27,7 @@
                             The time is held for you until then. We will email you.
                             @break
                         @case(BookingStatus::Approved)
-                            @if ($booking->payments->contains('status', PaymentStatus::Review))
+                            @if ($booking->payments->contains(fn ($p) => $p->status === PaymentStatus::Review && $p->needs_attention))
                                 We received a payment, but we need to check it by hand. Your time stays reserved. Please don't pay again.
                                 @break
                             @endif
@@ -39,6 +39,10 @@
                             @break
                         @case(BookingStatus::Completed)
                             We hope your event went well.
+                            @break
+                        @case(BookingStatus::Cancelled)
+                            This booking is cancelled and the time was released.
+                            @if ($booking->payments->contains(fn ($p) => $p->refunds->isNotEmpty())) See "Amounts" for your refund. @endif
                             @break
                         @default
                             This request is closed and the time was released. You can send a new request any time.
@@ -87,6 +91,31 @@
                     <p class="mt-2 text-xs text-zinc-500">Nothing has been paid yet, so nothing is charged.</p>
                 </x-card>
             @endcan
+
+            @if ($offer)
+                <x-card title="Cancel booking">
+                    <p class="text-sm text-zinc-700">
+                        @if ($offer['paisa'] > 0)
+                            If you cancel now, <strong>{{ taka($offer['paisa'] / 100) }}</strong> ({{ $offer['percent'] }}% of what you paid online) goes back to your card.
+                        @elseif ((float) $booking->amount_paid_online > 0)
+                            If you cancel now, you get <strong>no refund</strong>.
+                        @else
+                            You paid nothing online, so there is nothing to refund.
+                        @endif
+                        @if ($booking->balance_status === 'paid') The rest you paid at the venue is not included; please ask the venue about it. @endif
+                    </p>
+                    <ul class="mt-2 list-disc space-y-1 pl-5 text-xs text-zinc-500">
+                        @foreach (App\Models\RefundPolicyRule::active()->get() as $rule) <li>{{ $rule->sentence() }}</li> @endforeach
+                    </ul>
+                    <form method="POST" action="{{ route('bookings.cancel-paid', $booking) }}" class="mt-3 space-y-3"
+                          data-confirm="Cancel this booking? {{ $offer['paisa'] > 0 ? 'You get '.taka($offer['paisa'] / 100).' back.' : 'You get no money back.' }}">
+                        @csrf
+                        <input type="hidden" name="refund" value="{{ $offer['paisa'] }}">
+                        <x-input name="reason" label="Reason (optional)" maxlength="255" />
+                        <x-button variant="secondary" class="w-full">Cancel booking</x-button>
+                    </form>
+                </x-card>
+            @endif
 
             <x-card title="Venue">
                 <p class="text-sm font-semibold">{{ $booking->venue->name }}</p>

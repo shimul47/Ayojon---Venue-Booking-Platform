@@ -10,8 +10,14 @@
                         <x-button :href="route('admin.venues.index')" variant="secondary" size="sm">Review</x-button>
                     </li>
                 @endif
+                @if ($paymentsToCheck !== null)
+                    <li class="flex items-center justify-between gap-4 py-3">
+                        <span><strong>{{ $paymentsToCheck }} {{ Str::plural('payment', $paymentsToCheck) }}</strong> to check</span>
+                        <x-button :href="route('admin.payments.index')" variant="secondary" size="sm">Open</x-button>
+                    </li>
+                @endif
             </ul>
-            @if ($pendingVenues === null)
+            @if ($pendingVenues === null && $paymentsToCheck === null)
                 <p class="text-sm text-zinc-600">Nothing for you here yet.</p>
             @endif
         </x-card>

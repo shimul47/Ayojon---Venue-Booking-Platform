@@ -41,6 +41,32 @@ class StripeClient
         return $this->send('post', "checkout/sessions/$id/expire");
     }
 
+    /**
+     * @param  string  $idempotencyKey  the same key never refunds twice (Stripe remembers it for at least 24 hours)
+     *
+     * @throws StripeException
+     */
+    public function createRefund(array $params, string $idempotencyKey): array
+    {
+        return $this->send('post', 'refunds', $params, ['Idempotency-Key' => $idempotencyKey]);
+    }
+
+    /** @throws StripeException */
+    public function refund(string $id): array
+    {
+        return $this->send('get', "refunds/$id");
+    }
+
+    /**
+     * @return array[] all refunds of one payment
+     *
+     * @throws StripeException
+     */
+    public function refunds(string $paymentIntent): array
+    {
+        return $this->send('get', 'refunds', ['payment_intent' => $paymentIntent, 'limit' => 100])['data'] ?? [];
+    }
+
     private function send(string $method, string $path, array $params = [], array $headers = []): array
     {
         $secret = (string) config('services.stripe.secret');

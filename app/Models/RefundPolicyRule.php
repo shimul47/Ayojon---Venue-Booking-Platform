@@ -19,6 +19,12 @@ class RefundPolicyRule extends Model
         $query->where('is_active', true)->orderByDesc('min_days_before');
     }
 
+    /** How much of the down payment goes back when cancelling this many days before the event. */
+    public static function percentFor(int $days): float
+    {
+        return (float) (static::active()->where('min_days_before', '<=', $days)->first()?->refund_percent ?? 0);
+    }
+
     public function sentence(): string
     {
         $percent = rtrim(rtrim((string) $this->refund_percent, '0'), '.');

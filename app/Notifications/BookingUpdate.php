@@ -3,18 +3,21 @@
 namespace App\Notifications;
 
 use App\Enums\ExpiryReason;
+use App\Enums\PaymentStatus;
 use App\Models\Booking;
+use App\Models\Refund;
 use App\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
  * Email + in-app notification for a booking event.
- * Events: requested (to owner), approved / rejected (to customer), cancelled (to owner), confirmed / expired (to both).
+ * Events: requested (to owner), approved / rejected (to customer), cancelled (to owner, and to the customer when
+ * an admin cancelled), refunded (to customer), confirmed / expired (to both).
  */
 class BookingUpdate extends Notification
 {
-    public function __construct(public Booking $booking, public string $event) {}
+    public function __construct(public Booking $booking, public string $event, public ?Refund $refund = null) {}
 
     public function via(User $notifiable): array
     {
@@ -66,7 +69,8 @@ class BookingUpdate extends Notification
             'approved' => "Request $code approved – pay to confirm",
             'rejected' => "Request $code was not accepted",
             'confirmed' => "Booking $code is confirmed",
-            'cancelled' => "Request $code was cancelled",
+            'cancelled' => ($this->booking->confirmed_at ? 'Booking' : 'Request')." $code was cancelled",
+            'refunded' => "Refund for $code",
             'expired' => "Request $code expired",
             default => "Update on booking $code",
         };
@@ -103,9 +107,20 @@ class BookingUpdate extends Notification
                     "Your booking for $space on $when is confirmed.",
                     'You paid '.taka($b->amount_paid_online).' online. Pay the rest, '.taka($b->balance_due_at_venue).', at the venue.',
                 ],
-            'cancelled' => [
-                "{$b->customer->name} cancelled the request for $space on $when.",
-                'The date is free again.',
+            'cancelled' => $this->isOwner($notifiable)
+                ? [
+                    ($b->cancelled_by === $b->user_id ? $b->customer->name : config('app.name')).' cancelled the '.($b->confirmed_at ? 'booking' : 'request')." for $space on $when.",
+                    'The date is free again.',
+                ]
+                : [
+                    config('app.name')." had to cancel your booking for $space on $when.",
+                    'Reason: '.($b->cancellation_reason ?? 'not given').'.',
+                    $b->payments()->where('status', PaymentStatus::Completed)->exists() ? 'What you paid online goes back to your card.' : 'You paid nothing online.',
+                ],
+            'refunded' => [
+                'We sent '.taka($this->refund->amount).' back to your card for '.$b->booking_code.'.',
+                $this->refund->reason.'.',
+                'Your bank usually shows it within 5 to 10 days.',
             ],
             'expired' => $this->isOwner($notifiable)
                 ? [

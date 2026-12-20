@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BookingStatus;
 use App\Enums\ExpiryReason;
+use App\Enums\PaymentStatus;
 use App\Notifications\BookingUpdate;
 use App\Support\Settings;
 use Carbon\CarbonInterface;
@@ -179,7 +180,7 @@ class Booking extends Model
         $this->venue->owner->notify(new BookingUpdate($this, 'confirmed'));
     }
 
-    /** Customer cancels before paying. (Cancelling a paid booking, with a refund, comes with payments.) */
+    /** Customer cancels before paying. For a paid booking see RefundPayment::cancelBooking(). */
     public function cancel(User $by, ?string $reason): bool
     {
         $changed = $this->transition(BookingStatus::Cancelled, [BookingStatus::Pending, BookingStatus::Approved], $by, $reason, [
@@ -191,6 +192,45 @@ class Booking extends Model
         $changed && $this->venue->owner->notify(new BookingUpdate($this, 'cancelled'));
 
         return $changed;
+    }
+
+    /**
+     * What the customer gets back when they cancel the paid booking now.
+     *
+     * @return array{days: int, percent: float, paisa: int} the amount in paisa
+     */
+    public function refundOffer(): array
+    {
+        $days = max(0, (int) today()->diffInDays($this->booking_date));
+        $percent = RefundPolicyRule::percentFor($days);
+        $paisa = $this->payments()->where('status', PaymentStatus::Completed)->get()
+            ->sum(fn (Payment $payment) => self::percentOf($payment->refundablePaisa(), $percent));
+
+        return ['days' => $days, 'percent' => $percent, 'paisa' => $paisa];
+    }
+
+    public static function percentOf(int $paisa, float $percent): int
+    {
+        return (int) round($paisa * $percent / 100);
+    }
+
+    /** Only through RefundPayment::cancelBooking(), which also refunds. Call notifyCancelled() afterwards. */
+    public function cancelPaid(User $by, ?string $reason): bool
+    {
+        return $this->startsAt()->isFuture()
+            && $this->transition(BookingStatus::Cancelled, [BookingStatus::Confirmed], $by, $reason, [
+                'cancelled_at' => now(),
+                'cancelled_by' => $by->id,
+                'cancellation_reason' => $reason,
+            ]);
+    }
+
+    public function notifyCancelled(): void
+    {
+        $this->venue->owner->notify(new BookingUpdate($this, 'cancelled'));
+        if ($this->cancelled_by !== $this->user_id) {
+            $this->customer->notify(new BookingUpdate($this, 'cancelled'));
+        }
     }
 
     /** Run by the scheduler: no answer from the owner, or no payment from the customer. */

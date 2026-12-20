@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Bookings\RequestBooking;
 use App\Actions\Payments\PayDownPayment;
+use App\Actions\Payments\RefundPayment;
 use App\Enums\BookingMode;
 use App\Enums\BookingStatus;
 use App\Exceptions\SlotTakenException;
@@ -83,8 +84,9 @@ class BookingController extends Controller
     public function show(Booking $booking): View
     {
         Gate::authorize('view', $booking);
-        $booking->load(['venue.city', 'venue.owner.ownerProfile', 'space', 'slot', 'histories.changedBy']);
-        return view('bookings.show', compact('booking'));
+        $booking->load(['venue.city', 'venue.owner.ownerProfile', 'space', 'slot', 'histories.changedBy', 'payments.refunds']);
+
+        return view('bookings.show', ['booking' => $booking, 'offer' => Gate::allows('cancelPaid', $booking) ? $booking->refundOffer() : null]);
     }
 
     public function cancel(Request $request, Booking $booking, PayDownPayment $payments): RedirectResponse
@@ -103,6 +105,25 @@ class BookingController extends Controller
             ? session()->flash('status', 'Request cancelled. Nothing was charged.')
             : session()->flash('error', 'This booking can no longer be cancelled here.');
         return redirect()->route('bookings.show', $booking);
+    }
+
+    /** Cancel after paying: the refund policy decides how much goes back. */
+    public function cancelPaid(Request $request, Booking $booking, RefundPayment $action): RedirectResponse
+    {
+        Gate::authorize('view', $booking);
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:255'], 'refund' => ['required', 'integer', 'min:0']]);
+        $page = redirect()->route('bookings.show', $booking);
+        if (Gate::denies('cancelPaid', $booking)) {
+            return $page->with('error', 'This booking can no longer be cancelled here.');
+        }
+
+        $refunded = $action->cancelBooking($booking, $request->user(), $data['reason'] ?? null, (int) $data['refund']);
+
+        return match (true) {
+            $refunded === null => $page->with('error', 'The refund amount has changed, so nothing was cancelled. Please check the new amount and try again.'),
+            $refunded === 0 => $page->with('status', 'Your booking is cancelled.'),
+            default => $page->with('status', 'Your booking is cancelled. '.taka($refunded / 100).' goes back to your card; we email you when it is sent.'),
+        };
     }
 
     private function dateFrom(mixed $value): ?Carbon

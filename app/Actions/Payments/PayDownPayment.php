@@ -150,7 +150,7 @@ class PayDownPayment
                 'quantity' => 1,
                 'price_data' => [
                     'currency' => 'bdt',
-                    'unit_amount' => $this->paisa($payment),
+                    'unit_amount' => $payment->paisa(),
                     'product_data' => [
                         'name' => 'Down payment for '.$booking->venue->name,
                         'description' => $booking->booking_code.' · '.$booking->space->name.' · '.$booking->whenLabel(),
@@ -171,7 +171,7 @@ class PayDownPayment
     {
         $matches = ($session['client_reference_id'] ?? null) === $payment->invoice_number
             && ($session['currency'] ?? null) === 'bdt'
-            && ($session['amount_total'] ?? null) === $this->paisa($payment);
+            && ($session['amount_total'] ?? null) === $payment->paisa();
 
         $confirmed = DB::transaction(function () use ($payment, $session, $matches): ?Booking {
             // Always the booking first, like Booking::transition().
@@ -193,6 +193,7 @@ class PayDownPayment
                 'status' => $problem === null ? PaymentStatus::Completed : PaymentStatus::Review,
                 'gateway_trx_id' => $trxId,
                 'failure_reason' => $problem,
+                'needs_attention' => $problem !== null,
                 'checked_at' => now(),
                 'paid_at' => now(),
             ])->save();
@@ -214,11 +215,5 @@ class PayDownPayment
     {
         Payment::whereKey($payment->id)->open()
             ->update(['status' => PaymentStatus::Failed, 'failure_reason' => $reason, 'checked_at' => now()]);
-    }
-
-    /** Stripe counts in the smallest unit: ৳9,000.00 is 900000. */
-    private function paisa(Payment $payment): int
-    {
-        return (int) round((float) $payment->amount * 100);
     }
 }

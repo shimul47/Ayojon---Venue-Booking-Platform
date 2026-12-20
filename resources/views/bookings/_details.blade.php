@@ -44,14 +44,31 @@
             <dd>{{ taka($booking->balance_due_at_venue) }} @if ($booking->balance_status === 'paid') <span class="text-xs text-zinc-500">(paid)</span> @endif</dd>
         </div>
 
-        @foreach ($booking->payments->where('status', App\Enums\PaymentStatus::Completed) as $payment)
+        @foreach ($booking->payments->filter(fn ($p) => $p->status === App\Enums\PaymentStatus::Completed || $p->refunds->isNotEmpty()) as $payment)
             <div class="flex justify-between gap-4">
                 <dt class="text-zinc-600">Paid by card, {{ $payment->paid_at->format('j M Y, g:i A') }}</dt>
                 <dd>{{ taka($payment->amount) }} <span class="block break-all text-right text-xs text-zinc-500">{{ $payment->gateway_trx_id }}</span></dd>
             </div>
+            @foreach ($payment->refunds as $refund)
+                <div class="flex justify-between gap-4">
+                    <dt class="text-zinc-600">
+                        @if ($refund->status === App\Enums\RefundStatus::Succeeded)
+                            Refunded to the card, {{ $refund->refunded_at->format('j M Y, g:i A') }}
+                        @elseif ($refund->status === App\Enums\RefundStatus::Pending)
+                            Refund on its way
+                        @else
+                            Refund delayed, {{ config('app.name') }} is looking into it
+                        @endif
+                        <span class="block text-xs text-zinc-500">{{ $refund->reason }}</span>
+                    </dt>
+                    <dd>−{{ taka($refund->amount) }}</dd>
+                </div>
+            @endforeach
         @endforeach
 
-        @if ($forOwner)
+        @if ($forOwner && $booking->confirmed_at && $booking->status === App\Enums\BookingStatus::Cancelled)
+            <p class="mt-3 border-t border-zinc-200 pt-3 text-zinc-600">This booking was cancelled after it was paid.</p>
+        @elseif ($forOwner)
             <div class="mt-3 border-t border-zinc-200 pt-3"></div>
             <div class="flex justify-between gap-4"><dt class="text-zinc-600">You receive from {{ config('app.name') }} (the down payment)</dt><dd>{{ taka($booking->owner_payout_amount) }}</dd></div>
             <div class="flex justify-between gap-4">
