@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -90,6 +91,18 @@ class Booking extends Model
         return $this->belongsTo(Coupon::class);
     }
 
+    /** What we pay the owner; made when the booking is confirmed. */
+    public function payout(): HasOne
+    {
+        return $this->hasOne(Payout::class);
+    }
+
+    /** What the owner pays us; made when the event is over. */
+    public function commission(): HasOne
+    {
+        return $this->hasOne(Commission::class);
+    }
+
     public function occupancies(): HasMany
     {
         return $this->hasMany(SpaceOccupancy::class);
@@ -159,7 +172,12 @@ class Booking extends Model
     /** The down payment is settled. Call notifyConfirmed() once the surrounding transaction is done. */
     public function confirm(string $note): bool
     {
-        return $this->transition(BookingStatus::Confirmed, [BookingStatus::Approved], null, $note, ['confirmed_at' => now()]);
+        return DB::transaction(function () use ($note): bool {
+            $changed = $this->transition(BookingStatus::Confirmed, [BookingStatus::Approved], null, $note, ['confirmed_at' => now()]);
+            $changed && Payout::createFor($this);
+
+            return $changed;
+        });
     }
 
     /**
@@ -254,7 +272,12 @@ class Booking extends Model
     /** Run by the scheduler the day after the event. */
     public function complete(): bool
     {
-        return $this->transition(BookingStatus::Completed, [BookingStatus::Confirmed], null, null, ['completed_at' => now()]);
+        return DB::transaction(function (): bool {
+            $changed = $this->transition(BookingStatus::Completed, [BookingStatus::Confirmed], null, null, ['completed_at' => now()]);
+            $changed && Commission::createFor($this);
+
+            return $changed;
+        });
     }
 
     /** The owner received the rest of the price at the venue. */

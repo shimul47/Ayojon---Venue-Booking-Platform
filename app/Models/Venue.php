@@ -85,15 +85,18 @@ class Venue extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
+    /** Approved, the owner isn't suspended and has no overdue commission. */
     public function scopePubliclyVisible(Builder $query): void
     {
         $query->where('venues.status', VenueStatus::Approved)
-            ->whereHas('owner', fn (Builder $owner) => $owner->where('status', UserStatus::Active));
+            ->whereHas('owner', fn (Builder $owner) => $owner->where('status', UserStatus::Active)
+                ->whereDoesntHave('commissions', fn (Builder $commission) => $commission->overdue()));
     }
 
     public function isPubliclyVisible(): bool
     {
-        return $this->status === VenueStatus::Approved && $this->owner?->status === UserStatus::Active;
+        return $this->status === VenueStatus::Approved && $this->owner?->status === UserStatus::Active
+            && $this->owner->commissions()->overdue()->doesntExist();
     }
 
     public function commissionRate(): float

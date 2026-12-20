@@ -7,6 +7,19 @@
         <x-button :href="route('owner.venues.create')">Add a venue</x-button>
     </div>
 
+    @if ($overdue > 0)
+        <div role="alert" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <span>{{ taka($overdue) }} commission is overdue. Your venues are hidden from customers until it is paid.</span>
+            <x-button :href="route('owner.money.index')" size="sm">Pay now</x-button>
+        </div>
+    @endif
+    @if ($needsAccount)
+        <div role="status" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <span>Tell us where to send your payouts.</span>
+            <x-button :href="route('owner.money.index')" size="sm">Add account</x-button>
+        </div>
+    @endif
+
     @if ($pendingRequests)
         <div role="status" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <span>You have <strong>{{ $pendingRequests }}</strong> booking {{ Str::plural('request', $pendingRequests) }} waiting for your answer.</span>

@@ -13,6 +13,22 @@ if (! function_exists('taka')) {
     }
 }
 
+if (! function_exists('to_paisa')) {
+    /** Whole paisa, to compare and calculate exactly (Stripe counts this way too): "9000.50" => 900050. */
+    function to_paisa(int|float|string $amount): int
+    {
+        return (int) round((float) $amount * 100);
+    }
+}
+
+if (! function_exists('from_paisa')) {
+    /** 900050 => "9000.50", as stored in the database. */
+    function from_paisa(int $paisa): string
+    {
+        return number_format($paisa / 100, 2, '.', '');
+    }
+}
+
 if (! function_exists('dot_key')) {
     /** Form field name to validation key: "slots[0][name]" => "slots.0.name", "amenities[]" => "amenities". */
     function dot_key(string $name): string

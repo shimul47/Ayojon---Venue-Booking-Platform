@@ -85,6 +85,22 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(CustomerPreset::class);
     }
 
+    public function payoutAccount(): HasOne
+    {
+        return $this->hasOne(PayoutAccount::class);
+    }
+
+    /** What an owner owes us. */
+    public function commissions(): HasMany
+    {
+        return $this->hasMany(Commission::class, 'owner_id');
+    }
+
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(Payout::class, 'owner_id');
+    }
+
     public function permissions(): BelongsToMany
     {
         return $this->belongsToMany(Permission::class)->withPivot('granted_by')->withTimestamps();

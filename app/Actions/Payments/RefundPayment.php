@@ -83,6 +83,10 @@ class RefundPayment
                 $refunds[] = $this->request($payment, Booking::percentOf($left, $percent), $left, $note, $by);
             }
 
+            // What the customer doesn't get back is for the owner, who lost the date.
+            $kept = $locked->payments()->where('status', PaymentStatus::Completed)->get()->sum(fn (Payment $payment) => $payment->refundablePaisa());
+            $locked->payout?->reduceTo($kept);
+
             return array_filter($refunds);
         });
 

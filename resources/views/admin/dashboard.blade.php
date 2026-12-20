@@ -16,8 +16,18 @@
                         <x-button :href="route('admin.payments.index')" variant="secondary" size="sm">Open</x-button>
                     </li>
                 @endif
+                @if ($readyPayouts !== null)
+                    <li class="flex items-center justify-between gap-4 py-3">
+                        <span><strong>{{ $readyPayouts }} {{ Str::plural('payout', $readyPayouts) }}</strong> ready to pay</span>
+                        <x-button :href="route('admin.payouts.index')" variant="secondary" size="sm">Open</x-button>
+                    </li>
+                    <li class="flex items-center justify-between gap-4 py-3">
+                        <span><strong>{{ $overdueCommissions }} {{ Str::plural('commission', $overdueCommissions) }}</strong> overdue</span>
+                        <x-button :href="route('admin.commissions.index')" variant="secondary" size="sm">Open</x-button>
+                    </li>
+                @endif
             </ul>
-            @if ($pendingVenues === null && $paymentsToCheck === null)
+            @if ($pendingVenues === null && $paymentsToCheck === null && $readyPayouts === null)
                 <p class="text-sm text-zinc-600">Nothing for you here yet.</p>
             @endif
         </x-card>

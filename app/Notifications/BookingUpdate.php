@@ -110,7 +110,7 @@ class BookingUpdate extends Notification
             'cancelled' => $this->isOwner($notifiable)
                 ? [
                     ($b->cancelled_by === $b->user_id ? $b->customer->name : config('app.name')).' cancelled the '.($b->confirmed_at ? 'booking' : 'request')." for $space on $when.",
-                    'The date is free again.',
+                    'The date is free again.'.($b->payout?->isOpen() ? ' You still receive '.taka($b->payout->amount).' of the down payment.' : ''),
                 ]
                 : [
                     config('app.name')." had to cancel your booking for $space on $when.",

@@ -15,7 +15,10 @@
         @can('coupons.manage') <x-sidebar-link :href="route('admin.coupons.index')" :active="request()->routeIs('admin.coupons.*')">Coupons</x-sidebar-link> @endcan
         @can('refunds.manage') <x-sidebar-link :href="route('admin.payments.index')" :active="request()->routeIs('admin.payments.*')">Payments and refunds</x-sidebar-link> @endcan
         @can('settings.manage') <x-sidebar-link href="#">Platform rules</x-sidebar-link> @endcan
-        @can('payouts.manage') <x-sidebar-link href="#">Owner payouts</x-sidebar-link> @endcan
+        @can('payouts.manage')
+            <x-sidebar-link :href="route('admin.payouts.index')" :active="request()->routeIs('admin.payouts.*')">Owner payouts</x-sidebar-link>
+            <x-sidebar-link :href="route('admin.commissions.index')" :active="request()->routeIs('admin.commissions.*')">Commission</x-sidebar-link>
+        @endcan
         @can('content.manage') <x-sidebar-link href="#">Pages and content</x-sidebar-link> @endcan
     </x-slot:sidebar>
 

@@ -13,7 +13,8 @@
         <x-sidebar-link :href="route('owner.venues.index')" :active="request()->routeIs('owner.venues.*')">Venues and spaces</x-sidebar-link>
         <x-sidebar-link :href="route('owner.calendar')" :active="request()->routeIs('owner.calendar')">Availability calendar</x-sidebar-link>
         <x-sidebar-link href="#">Messages and leads</x-sidebar-link>
-        <x-sidebar-link href="#">Payouts and reviews</x-sidebar-link>
+        <x-sidebar-link :href="route('owner.money.index')" :active="request()->routeIs('owner.money.*')">Payouts and commission</x-sidebar-link>
+        <x-sidebar-link href="#">Reviews</x-sidebar-link>
         <x-sidebar-link :href="route('owner.profile.edit')" :active="request()->routeIs('owner.profile.*')">Business profile</x-sidebar-link>
     </x-slot:sidebar>
 

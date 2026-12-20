@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\PlatformSetting;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -40,6 +41,14 @@ class Settings
     public static function commissionDueDays(): int
     {
         return (int) static::get('commission_due_days_after_event', 7);
+    }
+
+    /** The day an owner's payout becomes ready. */
+    public static function payoutReleaseDate(CarbonInterface $eventDate): CarbonInterface
+    {
+        return static::get('payout_release_trigger', 'after_event') === 'on_confirmation'
+            ? today()
+            : $eventDate->copy()->addDays((int) static::get('payout_release_days_after_event', 1));
     }
 
     public static function ownerResponseHours(): int

@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\PayoutStatus;
 use App\Enums\VenueStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Commission;
 use App\Models\Payment;
+use App\Models\Payout;
 use App\Models\Permission;
 use App\Models\Venue;
 use Illuminate\Http\Request;
@@ -19,6 +22,8 @@ class DashboardController extends Controller
         return view('admin.dashboard', [
             'pendingVenues' => $user->can('venues.moderate') ? Venue::where('status', VenueStatus::Pending)->count() : null,
             'paymentsToCheck' => $user->can('refunds.manage') ? Payment::where('needs_attention', true)->count() : null,
+            'readyPayouts' => $user->can('payouts.manage') ? Payout::where('status', PayoutStatus::Ready)->count() : null,
+            'overdueCommissions' => $user->can('payouts.manage') ? Commission::overdue()->count() : null,
             'granted' => collect(Permission::ALL)->filter(fn ($p, string $key) => $user->hasPermission($key)),
         ]);
     }

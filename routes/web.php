@@ -79,6 +79,11 @@ Route::middleware(['auth', 'verified', 'role:owner'])->prefix('owner')->name('ow
     Route::get('profile', [Owner\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [Owner\ProfileController::class, 'update'])->name('profile.update');
 
+    Route::get('money', [Owner\MoneyController::class, 'index'])->name('money.index');
+    Route::put('money/account', [Owner\MoneyController::class, 'updateAccount'])->middleware('throttle:10,1')->name('payout-account.update');
+    Route::post('commissions/{commission}/pay', [Owner\MoneyController::class, 'pay'])->middleware('throttle:10,1')->name('commissions.pay');
+    Route::get('commissions/{commission}/payment', [Owner\MoneyController::class, 'return'])->name('commissions.return'); // back from Stripe
+
     Route::resource('venues', Owner\VenueController::class)->except('show');
 
     Route::get('bookings', [Owner\BookingController::class, 'index'])->name('bookings.index');
@@ -123,6 +128,18 @@ Route::middleware(['auth', 'role:moderator,super_admin'])->prefix('admin')->name
         Route::post('{payment}/cancel-booking', 'cancelBooking')->name('cancel-booking');
         Route::post('{payment}/accept', 'accept')->name('accept');
         Route::post('{payment}/handled', 'handled')->name('handled');
+    });
+
+    Route::middleware('can:payouts.manage')->group(function () {
+        Route::get('payouts', [Admin\PayoutController::class, 'index'])->name('payouts.index');
+        Route::get('payouts/{payout}', [Admin\PayoutController::class, 'show'])->name('payouts.show');
+        Route::post('payouts/{payout}/paid', [Admin\PayoutController::class, 'paid'])->name('payouts.paid');
+        Route::post('payouts/{payout}/adjust', [Admin\PayoutController::class, 'adjust'])->name('payouts.adjust');
+
+        Route::get('commissions', [Admin\CommissionController::class, 'index'])->name('commissions.index');
+        Route::get('commissions/{commission}', [Admin\CommissionController::class, 'show'])->name('commissions.show');
+        Route::post('commissions/{commission}/paid', [Admin\CommissionController::class, 'paid'])->name('commissions.paid');
+        Route::post('commissions/{commission}/waive', [Admin\CommissionController::class, 'waive'])->name('commissions.waive');
     });
 
     Route::resource('coupons', Admin\CouponController::class)->except(['show', 'destroy'])->middleware('can:coupons.manage');
