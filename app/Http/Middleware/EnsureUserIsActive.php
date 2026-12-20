@@ -21,8 +21,7 @@ class EnsureUserIsActive
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
-            return redirect()->route('login')->with('error', 'Your account is suspended'
-                .($user->suspension_reason ? ': '.$user->suspension_reason : '').'. Contact support if you think this is a mistake.');
+            return redirect()->route('login')->with('error', $user->suspensionMessage());
         }
 
         return $next($request);

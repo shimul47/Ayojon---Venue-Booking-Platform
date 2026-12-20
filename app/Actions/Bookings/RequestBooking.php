@@ -7,6 +7,7 @@ use App\Enums\BookingStatus;
 use App\Enums\DownPaymentType;
 use App\Exceptions\SlotTakenException;
 use App\Models\Booking;
+use App\Models\RefundPolicyRule;
 use App\Models\Space;
 use App\Models\SpaceSlot;
 use App\Models\User;
@@ -89,6 +90,7 @@ class RequestBooking
                 'customer_note' => $data['customer_note'],
                 // The owner must answer within the setting's hours, and before the event starts.
                 'respond_by' => now()->addHours(Settings::ownerResponseHours())->min($startsAt),
+                'refund_rules' => RefundPolicyRule::snapshot(),
             ]);
             $booking->status = BookingStatus::Pending;
             $booking->booking_code = 'NEW-'.bin2hex(random_bytes(6)); // replaced below once the id is known

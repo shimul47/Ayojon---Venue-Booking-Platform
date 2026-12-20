@@ -11,6 +11,7 @@
         default => null,
     };
     $unread = auth()->user()?->isCustomer() ? App\Models\Conversation::unreadFor(auth()->user()) : 0;
+    $news = auth()->user()?->isCustomer() ? auth()->user()->unreadNotifications()->count() : 0;
 @endphp
 
 <!DOCTYPE html>
@@ -23,7 +24,7 @@
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
             <a href="{{ route('home') }}" class="text-xl font-bold tracking-tight">{{ config('app.name') }}</a>
 
-            <nav class="hidden items-center gap-6 text-sm md:flex">
+            <nav class="hidden items-center gap-6 text-sm lg:flex">
                 <a href="{{ route('home') }}" class="underline underline-offset-4 hover:text-zinc-600">Browse venues</a>
                 <a href="{{ $listVenueUrl }}" class="underline underline-offset-4 hover:text-zinc-600">List your venue</a>
                 @auth
@@ -32,12 +33,13 @@
                     @endif
                     @if (auth()->user()->isCustomer())
                         <a href="{{ route('messages.index') }}" class="underline underline-offset-4 hover:text-zinc-600">Messages{{ $unread ? " ($unread)" : '' }}</a>
+                        <a href="{{ route('notifications.index') }}" class="underline underline-offset-4 hover:text-zinc-600">Notifications{{ $news ? " ($news)" : '' }}</a>
                         <a href="{{ route('wishlist.index') }}" class="underline underline-offset-4 hover:text-zinc-600">Saved</a>
                     @endif
                 @endauth
             </nav>
 
-            <div class="hidden items-center gap-2 md:flex">
+            <div class="hidden items-center gap-2 lg:flex">
                 @auth
                     <x-user-menu />
                 @else
@@ -48,13 +50,13 @@
 
             {{-- Mobile menu button --}}
             <button type="button" data-toggle="#mobile-menu" aria-expanded="false" aria-controls="mobile-menu"
-                    class="rounded-md border border-zinc-300 p-2 md:hidden" aria-label="Open menu">
+                    class="rounded-md border border-zinc-300 p-2 lg:hidden" aria-label="Open menu">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
         </div>
 
         {{-- Mobile menu panel --}}
-        <nav id="mobile-menu" class="hidden border-t border-zinc-200 px-4 py-3 md:hidden">
+        <nav id="mobile-menu" class="hidden border-t border-zinc-200 px-4 py-3 lg:hidden">
             <div class="flex flex-col gap-3 text-sm">
                 <a href="{{ route('home') }}">Browse venues</a>
                 <a href="{{ $listVenueUrl }}">List your venue</a>
@@ -62,6 +64,7 @@
                     @if ($bookingsUrl) <a href="{{ $bookingsUrl }}">My bookings</a> @endif
                     @if (auth()->user()->isCustomer())
                         <a href="{{ route('messages.index') }}">Messages{{ $unread ? " ($unread)" : '' }}</a>
+                        <a href="{{ route('notifications.index') }}">Notifications{{ $news ? " ($news)" : '' }}</a>
                         <a href="{{ route('wishlist.index') }}">Saved venues</a>
                         <a href="{{ route('preset.edit') }}">My preset</a>
                     @endif
@@ -93,10 +96,9 @@
         <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p class="text-zinc-600">&copy; {{ date('Y') }} {{ config('app.name') }}</p>
             <nav class="flex flex-wrap gap-x-5 gap-y-2">
-                <a href="#" class="underline underline-offset-4">Terms</a>
-                <a href="#" class="underline underline-offset-4">Refund policy</a>
-                <a href="#" class="underline underline-offset-4">Privacy</a>
-                <a href="#" class="underline underline-offset-4">Contact</a>
+                @foreach (App\Models\Page::TITLES as $slug => $name)
+                    <a href="{{ route('pages.show', $slug) }}" class="underline underline-offset-4">{{ $name }}</a>
+                @endforeach
             </nav>
         </div>
     </footer>

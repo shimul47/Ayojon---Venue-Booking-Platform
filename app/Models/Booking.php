@@ -15,13 +15,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'user_id', 'venue_id', 'space_id', 'slot_id', 'booking_date', 'start_time', 'end_time', 'is_full_day',
     'guest_count', 'event_type', 'customer_note', 'is_weekend', 'unit_price', 'billable_units', 'total_price',
     'commission_rate', 'commission_amount', 'down_payment_amount', 'coupon_id', 'coupon_discount',
-    'amount_paid_online', 'owner_payout_amount', 'balance_due_at_venue', 'respond_by',
+    'amount_paid_online', 'owner_payout_amount', 'balance_due_at_venue', 'respond_by', 'refund_rules',
 ])]
 class Booking extends Model
 {
@@ -52,6 +53,7 @@ class Booking extends Model
             'cancelled_at' => 'datetime',
             'completed_at' => 'datetime',
             'balance_paid_at' => 'datetime',
+            'refund_rules' => 'array',
         ];
     }
 
@@ -220,6 +222,14 @@ class Booking extends Model
         return $changed;
     }
 
+    /** The refund policy this booking was made with, so a later change of the policy doesn't touch it. */
+    public function refundRules(): Collection
+    {
+        return $this->refund_rules === null
+            ? RefundPolicyRule::active()->get()
+            : collect($this->refund_rules)->map(fn (array $rule) => new RefundPolicyRule($rule));
+    }
+
     /**
      * What the customer gets back when they cancel the paid booking now.
      *
@@ -228,7 +238,7 @@ class Booking extends Model
     public function refundOffer(): array
     {
         $days = max(0, (int) today()->diffInDays($this->booking_date));
-        $percent = RefundPolicyRule::percentFor($days);
+        $percent = RefundPolicyRule::percentFor($days, $this->refundRules());
         $paisa = $this->payments()->where('status', PaymentStatus::Completed)->get()
             ->sum(fn (Payment $payment) => self::percentOf($payment->refundablePaisa(), $percent));
 

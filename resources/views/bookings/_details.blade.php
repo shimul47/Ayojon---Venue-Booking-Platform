@@ -1,8 +1,12 @@
 {{--
     Booking details, amounts and history. Used by the customer and owner booking pages.
-    @include('bookings._details', ['booking' => $booking, 'forOwner' => true])
+    @include('bookings._details', ['booking' => $booking, 'forOwner' => true]), or 'forAdmin' => true
 --}}
-@php($forOwner ??= false)
+@php
+    $forAdmin ??= false;
+    $forOwner = $forAdmin || ($forOwner ?? false);
+    $receive = $forAdmin ? 'The owner receives' : 'You receive';
+@endphp
 
 <x-card title="Booking">
     <dl class="grid gap-3 text-sm sm:grid-cols-2">
@@ -67,12 +71,12 @@
         @endforeach
 
         @if ($forOwner && $booking->confirmed_at && $booking->status === App\Enums\BookingStatus::Cancelled)
-            <p class="mt-3 border-t border-zinc-200 pt-3 text-zinc-600">This booking was cancelled after it was paid. {{ $booking->payout && $booking->payout->status !== App\Enums\PayoutStatus::Cancelled ? 'You receive '.taka($booking->payout->amount).' of the down payment.' : 'You receive nothing for it.' }}</p>
+            <p class="mt-3 border-t border-zinc-200 pt-3 text-zinc-600">This booking was cancelled after it was paid. {{ $booking->payout && $booking->payout->status !== App\Enums\PayoutStatus::Cancelled ? $receive.' '.taka($booking->payout->amount).' of the down payment.' : $receive.' nothing for it.' }}</p>
         @elseif ($forOwner)
             <div class="mt-3 border-t border-zinc-200 pt-3"></div>
-            <div class="flex justify-between gap-4"><dt class="text-zinc-600">You receive from {{ config('app.name') }} (the down payment)</dt><dd>{{ taka($booking->payout?->amount ?? $booking->owner_payout_amount) }}@if ($booking->payout) <span class="text-xs text-zinc-500">({{ strtolower($booking->payout->status->label()) }})</span>@endif</dd></div>
+            <div class="flex justify-between gap-4"><dt class="text-zinc-600">{{ $receive }} from {{ config('app.name') }} (the down payment)</dt><dd>{{ taka($booking->payout?->amount ?? $booking->owner_payout_amount) }}@if ($booking->payout) <span class="text-xs text-zinc-500">({{ strtolower($booking->payout->status->label()) }})</span>@endif</dd></div>
             <div class="flex justify-between gap-4">
-                <dt class="text-zinc-600">Commission you pay after the event ({{ rtrim(rtrim((string) $booking->commission_rate, '0'), '.') }}% of the total)</dt>
+                <dt class="text-zinc-600">Commission {{ $forAdmin ? 'the owner pays' : 'you pay' }} after the event ({{ rtrim(rtrim((string) $booking->commission_rate, '0'), '.') }}% of the total)</dt>
                 <dd>{{ taka($booking->commission_amount) }}@if ($booking->commission) <span class="text-xs text-zinc-500">({{ strtolower($booking->commission->status->label()) }})</span>@endif</dd>
             </div>
         @else

@@ -19,9 +19,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Super admins can do everything.
         RateLimiter::for('messages', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->id ?: $request->ip()));
 
+        // Super admins can do everything.
         Gate::before(fn (User $user) => $user->isSuperAdmin() ? true : null);
 
         // One gate per moderator permission, e.g. Gate::allows('venues.moderate') or ->can('venues.moderate') on a route.

@@ -58,8 +58,8 @@
             </div>
 
             <x-checkbox name="terms" :checked="(bool) old('terms')">
-                <x-slot:label>I agree to the <a href="#" class="underline underline-offset-4">Terms</a> and
-                    <a href="#" class="underline underline-offset-4">Refund policy</a></x-slot:label>
+                <x-slot:label>I agree to the <a href="{{ route('pages.show', 'terms') }}" target="_blank" class="underline underline-offset-4">Terms</a> and
+                    <a href="{{ route('pages.show', 'refund-policy') }}" target="_blank" class="underline underline-offset-4">Refund policy</a></x-slot:label>
             </x-checkbox>
 
             <x-button class="w-full">Create account</x-button>

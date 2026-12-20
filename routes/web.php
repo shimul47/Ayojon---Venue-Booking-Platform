@@ -9,12 +9,15 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Owner;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PresetController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\VenueController;
 use App\Http\Controllers\WishlistController;
+use App\Models\Page;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 Route::get('venues/{venue:slug}', [VenueController::class, 'show'])->name('venues.show');
 Route::get('preset', [PresetController::class, 'edit'])->name('preset.edit');
+Route::get('{page}', PageController::class)->whereIn('page', array_keys(Page::TITLES))->name('pages.show'); // terms, privacy...
 
 Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::get('venues/{venue:slug}/book', [BookingController::class, 'create'])->name('bookings.create');
@@ -50,8 +54,14 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
 });
 
 /*
-| Messages between customers and owners
+| Messages between customers and owners, and their notifications
 */
+Route::middleware(['auth', 'role:customer,owner'])->prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('read', 'readAll')->name('read');
+    Route::get('{id}', 'open')->name('open');
+});
+
 Route::middleware(['auth', 'role:customer,owner'])->prefix('messages')->name('messages.')->controller(MessageController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('{conversation}', 'show')->name('show');
@@ -186,6 +196,45 @@ Route::middleware(['auth', 'role:moderator,super_admin'])->prefix('admin')->name
         Route::put('{prospect}', 'update')->name('update');
         Route::post('{prospect}/notes', 'note')->name('note');
     });
+
+    Route::middleware('can:users.manage')->controller(Admin\UserController::class)->prefix('users')->name('users.')->group(function () {
+        Route::get('/', 'index')->name('index');
+
+        // The team: otherwise a moderator could give themselves more rights.
+        Route::middleware('role:super_admin')->group(function () {
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::put('{user}/permissions', 'permissions')->name('permissions');
+            Route::post('{user}/invite', 'invite')->name('invite');
+        });
+
+        Route::get('{user}', 'show')->name('show');
+        Route::post('{user}/suspend', 'suspend')->name('suspend');
+        Route::post('{user}/reactivate', 'reactivate')->name('reactivate');
+    });
+
+    Route::middleware('can:bookings.view')->group(function () {
+        Route::get('bookings', [Admin\BookingController::class, 'index'])->name('bookings.index');
+        Route::get('bookings/{booking:booking_code}', [Admin\BookingController::class, 'show'])->name('bookings.show');
+    });
+
+    Route::middleware('can:settings.manage')->controller(Admin\SettingController::class)->prefix('rules')->name('settings.')->group(function () {
+        Route::get('/', 'edit')->name('edit');
+        Route::put('/', 'update')->name('update');
+        Route::put('refund-policy', 'refundPolicy')->name('refund-policy');
+        Route::put('venue-commission', 'venueCommission')->name('venue-commission');
+    });
+
+    Route::middleware('can:content.manage')->controller(Admin\ContentController::class)->prefix('content')->name('content.')->group(function () {
+        Route::get('/', 'pages')->name('pages');
+        Route::get('pages/{page}', 'editPage')->name('pages.edit');
+        Route::put('pages/{page}', 'updatePage')->name('pages.update');
+        Route::get('{list}', 'index')->whereIn('list', array_keys(Admin\ContentController::LISTS))->name('index');
+        Route::post('{list}', 'store')->whereIn('list', array_keys(Admin\ContentController::LISTS))->name('store');
+        Route::put('{list}/{id}', 'update')->whereIn('list', array_keys(Admin\ContentController::LISTS))->whereNumber('id')->name('update');
+    });
+
+    Route::get('activity', Admin\ActivityController::class)->middleware('role:super_admin')->name('activity');
 
     Route::resource('coupons', Admin\CouponController::class)->except(['show', 'destroy'])->middleware('can:coupons.manage');
 });

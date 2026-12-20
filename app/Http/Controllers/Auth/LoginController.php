@@ -26,7 +26,7 @@ class LoginController extends Controller
             Auth::guard('web')->logout();
 
             return back()->withInput($request->only('email'))
-                ->with('error', 'Your account is suspended. Contact support if you think this is a mistake.');
+                ->with('error', $user->suspensionMessage());
         }
 
         $request->session()->regenerate();

@@ -80,6 +80,11 @@ class Settings
         return (int) static::get('occupancy_unit_minutes', 30);
     }
 
+    public static function supportEmail(): ?string
+    {
+        return static::get('support_email');
+    }
+
     public static function currency(): string
     {
         return (string) static::get('currency', 'BDT');

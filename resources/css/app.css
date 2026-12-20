@@ -7,3 +7,16 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+/* Text written in Markdown, e.g. the terms. */
+@layer components {
+    .markdown {
+        @apply space-y-4 text-sm leading-relaxed text-zinc-700;
+
+        h1, h2, h3 { @apply pt-2 text-lg font-semibold text-zinc-900; }
+        ul { @apply list-disc space-y-1 pl-5; }
+        ol { @apply list-decimal space-y-1 pl-5; }
+        a { @apply break-words underline underline-offset-4; }
+        strong { @apply font-semibold text-zinc-900; }
+    }
+}

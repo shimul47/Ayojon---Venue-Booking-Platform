@@ -125,7 +125,7 @@
                         @if ($booking->balance_status === 'paid') The rest you paid at the venue is not included; please ask the venue about it. @endif
                     </p>
                     <ul class="mt-2 list-disc space-y-1 pl-5 text-xs text-zinc-500">
-                        @foreach (App\Models\RefundPolicyRule::active()->get() as $rule) <li>{{ $rule->sentence() }}</li> @endforeach
+                        @foreach ($booking->refundRules() as $rule) <li>{{ $rule->sentence() }}</li> @endforeach
                     </ul>
                     <form method="POST" action="{{ route('bookings.cancel-paid', $booking) }}" class="mt-3 space-y-3"
                           data-confirm="Cancel this booking? {{ $offer['paisa'] > 0 ? 'You get '.taka($offer['paisa'] / 100).' back.' : 'You get no money back.' }}">

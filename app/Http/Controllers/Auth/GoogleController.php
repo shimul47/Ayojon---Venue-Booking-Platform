@@ -83,7 +83,7 @@ class GoogleController extends Controller
         }
 
         if ($user->isSuspended()) {
-            return redirect()->route('login')->with('error', 'Your account is suspended. Contact support if you think this is a mistake.');
+            return redirect()->route('login')->with('error', $user->suspensionMessage());
         }
 
         Auth::login($user, remember: true);
