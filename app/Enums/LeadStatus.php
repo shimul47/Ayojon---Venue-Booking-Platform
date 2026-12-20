@@ -19,10 +19,10 @@ enum LeadStatus: string
     public function badge(): string
     {
         return match ($this) {
-            self::New => 'dashed',
-            self::Contacted, self::Negotiating => 'muted',
-            self::Converted => 'solid',
-            self::Lost => 'outline',
+            self::New => 'info',
+            self::Contacted, self::Negotiating => 'warning',
+            self::Converted => 'success',
+            self::Lost => 'muted',
         };
     }
 

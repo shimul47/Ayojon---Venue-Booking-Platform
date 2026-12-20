@@ -106,7 +106,7 @@
                     <form method="POST" action="{{ route('bookings.cancel', $booking) }}" class="space-y-3" data-confirm="Cancel this booking request?">
                         @csrf
                         <x-input name="reason" label="Reason (optional)" maxlength="255" />
-                        <x-button variant="secondary" class="w-full">Cancel request</x-button>
+                        <x-button variant="danger" class="w-full">Cancel request</x-button>
                     </form>
                     <p class="mt-2 text-xs text-zinc-500">Nothing has been paid yet, so nothing is charged.</p>
                 </x-card>
@@ -132,7 +132,7 @@
                         @csrf
                         <input type="hidden" name="refund" value="{{ $offer['paisa'] }}">
                         <x-input name="reason" label="Reason (optional)" maxlength="255" />
-                        <x-button variant="secondary" class="w-full">Cancel booking</x-button>
+                        <x-button variant="danger" class="w-full">Cancel booking</x-button>
                     </form>
                 </x-card>
             @endif

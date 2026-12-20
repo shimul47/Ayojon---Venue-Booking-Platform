@@ -40,7 +40,7 @@
                             <form method="POST" action="{{ route('admin.reviews.remove', $review) }}" class="space-y-2" data-confirm="Hide this review?">
                                 @csrf
                                 <x-input :name="'reason_'.$review->id" label="Reason (the customer sees this)" minlength="5" maxlength="255" required />
-                                <x-button variant="secondary" size="sm" class="w-full">Remove</x-button>
+                                <x-button variant="danger" size="sm" class="w-full">Remove</x-button>
                             </form>
                         @else
                             <form method="POST" action="{{ route('admin.reviews.restore', $review) }}" data-confirm="Make this review public again?">

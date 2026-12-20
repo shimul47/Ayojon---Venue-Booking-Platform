@@ -38,7 +38,7 @@
                                 <td class="px-3 py-3"><span class="font-semibold">{{ $user->name }}</span><span class="block text-xs text-zinc-500">{{ $user->ownerProfile?->business_name ?? $user->role->label() }}</span></td>
                                 <td class="px-3 py-3"><span class="break-all">{{ $user->email }}</span><span class="block text-xs text-zinc-500">{{ $user->phone }}</span></td>
                                 <td class="px-3 py-3">{{ $user->created_at->format('j M Y') }}</td>
-                                <td class="px-3 py-3"><x-badge :variant="$user->isSuspended() ? 'muted' : 'solid'">{{ $user->status->label() }}</x-badge></td>
+                                <td class="px-3 py-3"><x-badge :variant="$user->isSuspended() ? 'danger' : 'success'">{{ $user->status->label() }}</x-badge></td>
                                 <td class="px-3 py-3 text-right"><x-button :href="route('admin.users.show', $user)" variant="secondary" size="sm">Open</x-button></td>
                             </tr>
                         @endforeach

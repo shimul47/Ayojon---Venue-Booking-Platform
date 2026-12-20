@@ -313,7 +313,7 @@ class AdminPagesTest extends TestCase
     public function test_notifications_are_listed_and_opened(): void
     {
         $booking = $this->booking();
-        $this->actingAs($this->owner)->get(route('owner.dashboard'))->assertSee('Notifications (1)');
+        $this->actingAs($this->owner)->get(route('owner.dashboard'))->assertSeeTextInOrder(['Notifications', '1 new']);
         $this->get(route('notifications.index'))->assertOk()->assertSee('Rahim Uddin requested Hall A');
         $id = $this->owner->notifications()->first()->id;
         $this->actingAs($this->customer)->get(route('notifications.open', $id))->assertNotFound(); // somebody else's
@@ -321,7 +321,7 @@ class AdminPagesTest extends TestCase
         $this->assertSame(0, $this->owner->unreadNotifications()->count());
 
         $this->customer->notify(new BookingUpdate($booking, 'rejected'));
-        $this->actingAs($this->customer)->get('/')->assertSee('Notifications (1)');
+        $this->actingAs($this->customer)->get('/')->assertSeeTextInOrder(['Notifications', '1 new']);
         $this->post(route('notifications.read'))->assertRedirect(route('notifications.index'));
         $this->assertSame(0, $this->customer->unreadNotifications()->count());
         $this->actingAs($this->admin)->get(route('notifications.index'))->assertForbidden();

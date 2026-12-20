@@ -94,14 +94,14 @@ class MessageTest extends TestCase
         $this->get(route('messages.start', $this->venue))->assertRedirect(route('messages.show', Conversation::sole()));
 
         $this->assertSame([2, 0], [Conversation::unreadFor($this->owner), Conversation::unreadFor($this->customer)]);
-        $this->actingAs($this->owner)->get(route('owner.dashboard'))->assertSee('Messages (2)');
-        $this->get(route('messages.index'))->assertOk()->assertSee('Rahim Uddin')->assertSee('2 new');
+        $this->actingAs($this->owner)->get(route('owner.dashboard'))->assertSeeTextInOrder(['Messages', '2 new']);
+        $this->get(route('messages.index'))->assertOk()->assertSee('Rahim Uddin')->assertSeeText('2 new');
         $this->get(route('messages.show', Conversation::sole()))->assertOk()->assertSee('Is there parking?');
         $this->assertSame(0, Conversation::unreadFor($this->owner));
 
         $this->answer()->assertSessionHasNoErrors();
         $this->assertSame([0, 1], [Conversation::unreadFor($this->owner), Conversation::unreadFor($this->customer)]);
-        $this->actingAs($this->customer)->get(route('home'))->assertSee('Messages (1)');
+        $this->actingAs($this->customer)->get(route('home'))->assertSeeTextInOrder(['Messages', '1 new']);
         Notification::assertNothingSent();
     }
 
@@ -258,6 +258,21 @@ class MessageTest extends TestCase
 
         $this->actingAs(User::factory()->moderator()->create())->get(route('admin.leads.index'))->assertForbidden();
         $this->get(route('admin.leads.owners'))->assertForbidden();
+    }
+
+    public function test_the_chat_sends_without_reloading_and_marks_new_messages(): void
+    {
+        $this->ask('First question');
+        $conversation = Conversation::sole();
+        $url = route('messages.reply', $conversation);
+
+        $this->actingAs($this->owner)->get(route('messages.index'))->assertSee('border-l-blue-600', false);
+        $this->get(route('messages.show', $conversation))->assertSee('New messages')->assertSee('Press Enter to send');
+        $this->get(route('messages.show', $conversation))->assertDontSee('New messages'); // seen now
+
+        $this->postJson($url, ['body' => 'Yes, it is free'])->assertCreated()->assertJson(['sent' => true]);
+        $this->postJson($url, ['body' => ' '])->assertUnprocessable()->assertJsonPath('message', 'Write a message.');
+        $this->assertSame(2, Message::count());
     }
 
     public function test_too_many_messages_are_slowed_down(): void

@@ -39,7 +39,7 @@
                         @can('delete', $venue)
                             <form method="POST" action="{{ route('owner.venues.destroy', $venue) }}" data-confirm="Delete {{ $venue->name }}? This cannot be undone.">
                                 @csrf @method('DELETE')
-                                <x-button variant="secondary" size="sm">Delete</x-button>
+                                <x-button variant="danger" size="sm">Delete</x-button>
                             </form>
                         @endcan
                     </div>

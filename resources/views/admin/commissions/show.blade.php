@@ -10,7 +10,7 @@
 
     <div class="mt-2 flex flex-wrap items-center gap-3">
         <h1 class="text-2xl font-bold">{{ taka($commission->amount) }} for {{ $booking->booking_code }}</h1>
-        <x-badge :variant="$commission->status === CommissionStatus::Unpaid ? 'dashed' : 'solid'">{{ $commission->isOverdue() ? 'Overdue' : $commission->status->label() }}</x-badge>
+        <x-badge :variant="$commission->isOverdue() ? 'danger' : ($commission->status === CommissionStatus::Unpaid ? 'warning' : 'success')">{{ $commission->isOverdue() ? 'Overdue' : $commission->status->label() }}</x-badge>
     </div>
 
     <div class="mt-6 grid gap-4 xl:grid-cols-[1fr_22rem]">

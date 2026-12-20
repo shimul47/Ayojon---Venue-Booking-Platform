@@ -27,9 +27,9 @@ enum PayoutStatus: string
     public function badge(): string
     {
         return match ($this) {
-            self::Paid => 'solid',
-            self::OnHold => 'dashed',
-            self::Ready => 'outline',
+            self::Paid => 'success',
+            self::OnHold => 'warning',
+            self::Ready => 'info',
             self::Cancelled => 'muted',
         };
     }

@@ -38,9 +38,9 @@
                             <h3 class="text-base font-semibold">{{ $venue->name }}</h3>
                             @if ($tab === 'pending')
                                 @if ($venue->was_approved_before)
-                                    <x-badge variant="muted">Edited</x-badge>
+                                    <x-badge variant="info">Edited</x-badge>
                                 @else
-                                    <x-badge variant="dashed">New venue</x-badge>
+                                    <x-badge variant="warning">New venue</x-badge>
                                 @endif
                             @endif
                         </div>

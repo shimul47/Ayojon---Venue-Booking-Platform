@@ -22,7 +22,7 @@
 
                     <form method="POST" action="{{ route('owner.bookings.approve', $booking) }}" class="mt-4">
                         @csrf
-                        <x-button class="w-full">Approve</x-button>
+                        <x-button variant="success" class="w-full">Approve</x-button>
                     </form>
                     <p class="mt-2 text-xs text-zinc-500">The customer then has {{ App\Support\Settings::paymentWindowHours() }} hours to pay the down payment.</p>
 
@@ -30,7 +30,7 @@
                         @csrf
                         <x-input name="reason" label="Reason for rejecting (shown to the customer)" required maxlength="255"
                                  placeholder="e.g. Already booked offline for that day" />
-                        <x-button variant="secondary" class="w-full">Reject</x-button>
+                        <x-button variant="danger" class="w-full">Reject</x-button>
                     </form>
                 </x-card>
             @endcan

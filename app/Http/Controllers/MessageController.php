@@ -37,7 +37,7 @@ class MessageController extends Controller
             $this->markRead($request, $conversation, $messages);
 
             return response()->json([
-                'html' => view('messages._messages', ['messages' => $messages, 'isOwner' => $request->user()->isOwner()])->render(),
+                'html' => view('messages._messages', ['messages' => $messages, 'isOwner' => $request->user()->isOwner(), 'seen' => $request->integer('after')])->render(),
                 'last' => $messages->last()?->id,
             ])->header('Cache-Control', 'no-store');
         }
@@ -45,11 +45,14 @@ class MessageController extends Controller
         return $this->page($request, $conversation, $request->integer('booking') ?: null);
     }
 
-    public function reply(Request $request, Conversation $conversation): RedirectResponse
+    /** From resources/js/ui/chat.js the answer is JSON: it stays on the page and fetches the new message itself. */
+    public function reply(Request $request, Conversation $conversation): RedirectResponse|JsonResponse
     {
         $this->authorizeMember($request, $conversation);
 
-        return $this->send($request, $conversation);
+        $redirect = $this->send($request, $conversation);
+
+        return $request->expectsJson() ? response()->json(['sent' => true], 201) : $redirect;
     }
 
     /** Customer, from the venue page or one of their bookings there. */
@@ -107,12 +110,14 @@ class MessageController extends Controller
             : collect();
         $hasOlder = $messages->count() > self::PER_PAGE;
         $messages = $messages->take(self::PER_PAGE)->reverse()->values();
+        $seen = (int) ($request->user()->isOwner() ? $conversation->owner_read_id : $conversation->customer_read_id);
         $before || $this->markRead($request, $conversation, $messages);
         $conversation->load(['venue.owner.ownerProfile', 'customer', 'lead']);
 
         return view('messages.show', [
             'conversation' => $conversation,
             'messages' => $messages,
+            'seen' => $before ? PHP_INT_MAX : $seen,
             'older' => $hasOlder ? $messages->first()->id : null,
             'before' => $before,
             'isOwner' => $request->user()->isOwner(),

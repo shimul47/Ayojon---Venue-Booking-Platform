@@ -42,9 +42,12 @@ enum BookingStatus: string
     public function badge(): string
     {
         return match ($this) {
-            self::Confirmed, self::Completed => 'solid',
-            self::Pending, self::Approved => 'dashed',
-            self::Rejected, self::Expired, self::Cancelled => 'muted',
+            self::Pending => 'warning',
+            self::Approved => 'info',
+            self::Confirmed => 'success',
+            self::Completed => 'accent',
+            self::Rejected, self::Cancelled => 'danger',
+            self::Expired => 'muted',
         };
     }
 

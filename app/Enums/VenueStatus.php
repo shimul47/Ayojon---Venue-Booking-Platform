@@ -25,9 +25,9 @@ enum VenueStatus: string
     public function badge(): string
     {
         return match ($this) {
-            self::Approved => 'solid',
-            self::Pending => 'dashed',
-            self::Rejected, self::Suspended => 'muted',
+            self::Approved => 'success',
+            self::Pending => 'warning',
+            self::Rejected, self::Suspended => 'danger',
             self::Draft => 'outline',
         };
     }

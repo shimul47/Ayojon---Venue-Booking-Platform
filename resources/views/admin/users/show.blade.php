@@ -6,7 +6,7 @@
     <div class="mt-2 flex flex-wrap items-center gap-3">
         <h1 class="text-2xl font-bold">{{ $user->name }}</h1>
         <x-badge>{{ $user->role->label() }}</x-badge>
-        <x-badge :variant="$user->isSuspended() ? 'muted' : 'solid'">{{ $user->status->label() }}</x-badge>
+        <x-badge :variant="$user->isSuspended() ? 'danger' : 'success'">{{ $user->status->label() }}</x-badge>
     </div>
 
     <div class="mt-6 grid gap-4 xl:grid-cols-[1fr_22rem]">
@@ -110,7 +110,7 @@
                     <form method="POST" action="{{ route('admin.users.suspend', $user) }}" class="mt-3 space-y-3" data-confirm="Suspend {{ $user->name }}?">
                         @csrf
                         <x-input name="reason" label="Reason (the user sees this)" required minlength="5" maxlength="255" />
-                        <x-button variant="secondary" class="w-full">Suspend</x-button>
+                        <x-button variant="danger" class="w-full">Suspend</x-button>
                     </form>
                 </x-card>
             @endif

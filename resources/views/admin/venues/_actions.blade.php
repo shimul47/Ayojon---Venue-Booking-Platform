@@ -13,7 +13,7 @@
         @if ($venue->status === VenueStatus::Pending)
             <form method="POST" action="{{ route('admin.venues.approve', $venue) }}">
                 @csrf
-                <x-button size="sm">Approve</x-button>
+                <x-button variant="success" size="sm">Approve</x-button>
             </form>
         @elseif ($venue->status === VenueStatus::Suspended)
             <form method="POST" action="{{ route('admin.venues.reactivate', $venue) }}" data-confirm="Make {{ $venue->name }} public again?">
@@ -31,7 +31,7 @@
             <x-input :name="$reasonField" :placeholder="$isReject ? 'Reason, if rejecting (sent to owner)' : 'Reason for suspending (sent to owner)'"
                      :aria-label="$isReject ? 'Rejection reason' : 'Suspension reason'" />
             <div>
-                <x-button variant="secondary" size="sm">{{ $isReject ? 'Reject' : 'Suspend' }}</x-button>
+                <x-button variant="danger" size="sm">{{ $isReject ? 'Reject' : 'Suspend' }}</x-button>
             </div>
         </form>
     @endif

@@ -43,7 +43,7 @@
                                 <td class="px-3 py-3 text-zinc-600">{{ implode(' · ', $conditions) ?: 'None' }}</td>
                                 <td class="px-3 py-3">{{ $coupon->uses_count }}{{ $coupon->usage_limit ? ' of '.$coupon->usage_limit : '' }}</td>
                                 <td class="px-3 py-3">
-                                    <x-badge :variant="$coupon->is_active && ! $expired ? 'solid' : 'muted'">{{ ! $coupon->is_active ? 'Off' : ($expired ? 'Expired' : 'Active') }}</x-badge>
+                                    <x-badge :variant="$coupon->is_active && ! $expired ? 'success' : 'muted'">{{ ! $coupon->is_active ? 'Off' : ($expired ? 'Expired' : 'Active') }}</x-badge>
                                 </td>
                                 <td class="px-3 py-3 text-right"><x-button :href="route('admin.coupons.edit', $coupon)" variant="secondary" size="sm">Edit</x-button></td>
                             </tr>

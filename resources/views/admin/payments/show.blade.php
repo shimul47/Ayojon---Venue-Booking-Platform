@@ -41,7 +41,7 @@
                             <li class="py-3">
                                 <div class="flex items-center justify-between gap-4">
                                     <span class="font-semibold">{{ taka($refund->amount) }}</span>
-                                    <x-badge :variant="match ($refund->status) { RefundStatus::Succeeded => 'solid', RefundStatus::Pending => 'dashed', RefundStatus::Failed => 'outline' }">{{ $refund->status->label() }}</x-badge>
+                                    <x-badge :variant="match ($refund->status) { RefundStatus::Succeeded => 'success', RefundStatus::Pending => 'warning', RefundStatus::Failed => 'danger' }">{{ $refund->status->label() }}</x-badge>
                                 </div>
                                 <p class="text-zinc-600">{{ $refund->reason }}</p>
                                 @if ($refund->failure_reason) <p class="text-red-700">{{ $refund->failure_reason }}</p> @endif

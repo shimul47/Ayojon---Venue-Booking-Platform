@@ -1,6 +1,8 @@
 {{--
     <x-button>Save</x-button>                          primary (black)
     <x-button variant="secondary">Cancel</x-button>    white with border
+    <x-button variant="success">Approve</x-button>     green: accept something
+    <x-button variant="danger">Reject</x-button>       red: refuse, cancel or remove something
     <x-button variant="link">Clear all</x-button>      underlined text
     <x-button href="/somewhere">Go</x-button>          renders an <a> instead of <button>
     <x-button size="sm">Edit</x-button>
@@ -11,6 +13,8 @@
     $variants = [
         'primary' => 'bg-zinc-900 text-white hover:bg-zinc-700',
         'secondary' => 'border border-zinc-900 bg-white text-zinc-900 hover:bg-zinc-100',
+        'success' => 'bg-emerald-700 text-white hover:bg-emerald-800',
+        'danger' => 'border border-red-600 bg-white text-red-700 hover:bg-red-50',
         'link' => 'text-zinc-900 underline underline-offset-4 hover:text-zinc-600',
     ];
     $sizes = [

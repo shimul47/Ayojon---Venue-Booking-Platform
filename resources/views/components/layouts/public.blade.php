@@ -32,8 +32,8 @@
                         <a href="{{ $bookingsUrl }}" class="underline underline-offset-4 hover:text-zinc-600">My bookings</a>
                     @endif
                     @if (auth()->user()->isCustomer())
-                        <a href="{{ route('messages.index') }}" class="underline underline-offset-4 hover:text-zinc-600">Messages{{ $unread ? " ($unread)" : '' }}</a>
-                        <a href="{{ route('notifications.index') }}" class="underline underline-offset-4 hover:text-zinc-600">Notifications{{ $news ? " ($news)" : '' }}</a>
+                        <a href="{{ route('messages.index') }}" class="underline underline-offset-4 hover:text-zinc-600">Messages <x-count :value="$unread" /></a>
+                        <a href="{{ route('notifications.index') }}" class="underline underline-offset-4 hover:text-zinc-600">Notifications <x-count :value="$news" color="red" /></a>
                         <a href="{{ route('wishlist.index') }}" class="underline underline-offset-4 hover:text-zinc-600">Saved</a>
                     @endif
                 @endauth
@@ -63,8 +63,8 @@
                 @auth
                     @if ($bookingsUrl) <a href="{{ $bookingsUrl }}">My bookings</a> @endif
                     @if (auth()->user()->isCustomer())
-                        <a href="{{ route('messages.index') }}">Messages{{ $unread ? " ($unread)" : '' }}</a>
-                        <a href="{{ route('notifications.index') }}">Notifications{{ $news ? " ($news)" : '' }}</a>
+                        <a href="{{ route('messages.index') }}">Messages <x-count :value="$unread" /></a>
+                        <a href="{{ route('notifications.index') }}">Notifications <x-count :value="$news" color="red" /></a>
                         <a href="{{ route('wishlist.index') }}">Saved venues</a>
                         <a href="{{ route('preset.edit') }}">My preset</a>
                     @endif

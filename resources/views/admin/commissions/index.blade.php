@@ -40,7 +40,7 @@
                                 <td class="px-3 py-3">{{ $commission->booking->booking_code }}<span class="block text-xs text-zinc-500">{{ $commission->booking->venue->name }}</span></td>
                                 <td class="px-3 py-3">{{ taka($commission->amount) }}</td>
                                 <td class="px-3 py-3 {{ $commission->isOverdue() ? 'font-semibold text-red-700' : '' }}">{{ $commission->due_on->format('j M Y') }}</td>
-                                <td class="px-3 py-3"><x-badge :variant="$commission->status->value === 'unpaid' ? 'dashed' : 'solid'">{{ $commission->status->label() }}</x-badge></td>
+                                <td class="px-3 py-3"><x-badge :variant="$commission->isOverdue() ? 'danger' : ($commission->status->value === 'unpaid' ? 'warning' : 'success')">{{ $commission->status->label() }}</x-badge></td>
                                 <td class="px-3 py-3 text-right"><x-button :href="route('admin.commissions.show', $commission)" variant="secondary" size="sm">Open</x-button></td>
                             </tr>
                         @endforeach

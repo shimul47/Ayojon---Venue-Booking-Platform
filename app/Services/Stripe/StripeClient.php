@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Http;
  */
 class StripeClient
 {
-    private const VERSION = '2024-06-20'; // fixed, so a change in the Stripe account can't change the answers
+    public const VERSION = '2024-06-20'; // fixed, so a change in the Stripe account can't change the answers
 
     /**
      * @param  string  $idempotencyKey  the same key never creates a second session
