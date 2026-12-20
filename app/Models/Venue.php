@@ -80,6 +80,21 @@ class Venue extends Model
         return $this->hasMany(Booking::class);
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /** Average and number of the visible reviews; search sorts and filters by them. Review locks the venue first. */
+    public function refreshRating(): void
+    {
+        $rating = $this->reviews()->visible()->toBase()->lockForUpdate()->selectRaw('count(*) as total, avg(rating) as average')->first();
+        // toBase() keeps updated_at: the owner changed nothing.
+        static::withTrashed()->whereKey($this->id)->toBase()->update([
+            'review_count' => $rating->total, 'avg_rating' => round((float) $rating->average, 2),
+        ]);
+    }
+
     public function reviewedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');

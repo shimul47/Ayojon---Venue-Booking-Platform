@@ -41,6 +41,14 @@ class BookingPolicy
             && $booking->startsAt()->isFuture();
     }
 
+    /** The customer reviews the venue once, after the event. */
+    public function review(User $user, Booking $booking): bool
+    {
+        return $booking->user_id === $user->id
+            && $booking->status === BookingStatus::Completed
+            && $booking->review()->doesntExist();
+    }
+
     /** The owner approves or rejects a new request. */
     public function respond(User $user, Booking $booking): bool
     {

@@ -156,8 +156,33 @@
                 </x-card>
             @endif
 
-            <x-card title="Reviews">
-                <p class="text-sm text-zinc-600">No reviews yet. Guests can review after their event.</p>
+            <x-card title="Reviews" id="reviews">
+                @if ($venue->review_count === 0)
+                    <p class="text-sm text-zinc-600">No reviews yet. Guests can review after their event.</p>
+                @else
+                    <div class="flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-zinc-200 pb-4">
+                        <div>
+                            <p class="text-3xl font-bold">★ {{ number_format((float) $venue->avg_rating, 1) }}</p>
+                            <p class="text-sm text-zinc-600">{{ $venue->review_count }} {{ Str::plural('review', $venue->review_count) }}</p>
+                        </div>
+                        <ul class="w-full max-w-xs space-y-1 text-xs text-zinc-600">
+                            @foreach (App\Models\Review::RATINGS as $stars => $label)
+                                @php($count = $ratingCounts[$stars] ?? 0)
+                                <li class="flex items-center gap-2" aria-label="{{ $count }} {{ Str::plural('review', $count) }} with {{ $stars }} stars">
+                                    <span class="w-6">{{ $stars }} ★</span>
+                                    <span class="h-2 flex-1 overflow-hidden rounded-full bg-zinc-200"><span class="block h-full bg-zinc-900" style="width: {{ round($count / $venue->review_count * 100) }}%"></span></span>
+                                    <span class="w-6 text-right">{{ $count }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    <div class="divide-y divide-zinc-200">
+                        @foreach ($reviews as $review)
+                            <x-review :review="$review" class="py-4" />
+                        @endforeach
+                    </div>
+                    {{ $reviews->links() }}
+                @endif
             </x-card>
 
             <x-card title="House rules and refund policy">

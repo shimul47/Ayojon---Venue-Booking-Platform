@@ -18,6 +18,7 @@
                     <p class="font-semibold">{{ $booking->venue->name }} · {{ $booking->space->name }}</p>
                     <p class="text-sm text-zinc-600">{{ $booking->whenLabel() }} · {{ $booking->guest_count }} guests</p>
                     <p class="text-xs text-zinc-500">{{ $booking->booking_code }}</p>
+                    @if ($tab === 'past' && ! $booking->review_exists) <p class="mt-1 text-sm font-semibold underline underline-offset-4">Leave a review</p> @endif
                 </div>
                 <div class="flex items-center gap-3 sm:flex-col sm:items-end">
                     <x-badge :variant="$booking->status->badge()">{{ $booking->status->label() }}</x-badge>

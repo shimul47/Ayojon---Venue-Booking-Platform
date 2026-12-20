@@ -8,7 +8,7 @@
     <x-slot:sidebar>
         <x-sidebar-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">Dashboard</x-sidebar-link>
         @can('venues.moderate') <x-sidebar-link :href="route('admin.venues.index')" :active="request()->routeIs('admin.venues.*')">Venue approvals</x-sidebar-link> @endcan
-        @can('reviews.moderate') <x-sidebar-link href="#">Review reports</x-sidebar-link> @endcan
+        @can('reviews.moderate') <x-sidebar-link :href="route('admin.reviews.index')" :active="request()->routeIs('admin.reviews.*')">Reviews</x-sidebar-link> @endcan
         @can('users.manage') <x-sidebar-link href="#">Users and moderators</x-sidebar-link> @endcan
         @can('bookings.view') <x-sidebar-link href="#">All bookings</x-sidebar-link> @endcan
         @can('leads.manage') <x-sidebar-link href="#">Leads</x-sidebar-link> @endcan

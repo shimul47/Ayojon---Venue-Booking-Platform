@@ -27,7 +27,14 @@ class VenueController extends Controller
             ? AvailabilityCalendar::build($calendarSpace, AvailabilityCalendar::month($request->query('month')))
             : null;
 
+        $reviews = $venue->reviews()->visible()->with('customer')->latest('id')
+            ->paginate(5, pageName: 'reviews')->withQueryString()->fragment('reviews');
+
         return view('venues.show', [
+            'reviews' => $reviews,
+            'ratingCounts' => $venue->review_count > 0
+                ? $venue->reviews()->visible()->toBase()->selectRaw('rating, count(*) as total')->groupBy('rating')->pluck('total', 'rating')
+                : collect(),
             'venue' => $venue,
             'calendarSpace' => $calendarSpace,
             'calendar' => $calendar,

@@ -81,6 +81,26 @@
                 </x-card>
             @endcan
 
+            @if ($booking->review)
+                <x-card title="Your review">
+                    <x-review :review="$booking->review" />
+                    @if ($booking->review->status === App\Enums\ReviewStatus::Removed)
+                        <p class="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">An admin removed this review, so others can't see it. Reason: {{ $booking->review->removal_reason }}</p>
+                    @endif
+                </x-card>
+            @elsecan('review', $booking)
+                <x-card title="How was it?" id="review">
+                    <form method="POST" action="{{ route('bookings.review', $booking) }}" class="space-y-3">
+                        @csrf
+                        <x-select name="rating" label="Your rating" placeholder="Choose" required
+                                  :options="collect(App\Models\Review::RATINGS)->map(fn ($label, $stars) => str_repeat('★', $stars).' '.$label)" />
+                        <x-textarea name="comment" label="Your review" rows="5" minlength="10" maxlength="2000" placeholder="The hall, the service, the food…" required />
+                        <x-button class="w-full">Post review</x-button>
+                    </form>
+                    <p class="mt-2 text-xs text-zinc-500">Everyone can see it, with your name as "{{ App\Models\Review::publicName($booking->customer) }}". You can't change it later.</p>
+                </x-card>
+            @endif
+
             @can('cancel', $booking)
                 <x-card title="Cancel request">
                     <form method="POST" action="{{ route('bookings.cancel', $booking) }}" class="space-y-3" data-confirm="Cancel this booking request?">

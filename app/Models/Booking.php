@@ -91,6 +91,11 @@ class Booking extends Model
         return $this->belongsTo(Coupon::class);
     }
 
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
+    }
+
     /** What we pay the owner; made when the booking is confirmed. */
     public function payout(): HasOne
     {

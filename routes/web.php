@@ -11,6 +11,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Owner;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PresetController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\VenueController;
 use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,8 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::get('my-bookings/{booking:booking_code}/payment', [PaymentController::class, 'return'])->name('bookings.payment.return'); // back from Stripe
     Route::post('my-bookings/{booking:booking_code}/coupon', [PaymentController::class, 'applyCoupon'])->middleware('throttle:10,1')->name('bookings.coupon.apply');
     Route::delete('my-bookings/{booking:booking_code}/coupon', [PaymentController::class, 'removeCoupon'])->name('bookings.coupon.remove');
+
+    Route::post('my-bookings/{booking:booking_code}/review', [ReviewController::class, 'store'])->middleware('throttle:10,1')->name('bookings.review');
 
     Route::get('wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
     Route::post('venues/{venue:slug}/wishlist', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
@@ -78,6 +81,10 @@ Route::middleware(['auth', 'verified', 'role:owner'])->prefix('owner')->name('ow
 
     Route::get('profile', [Owner\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [Owner\ProfileController::class, 'update'])->name('profile.update');
+
+    Route::get('reviews', [Owner\ReviewController::class, 'index'])->name('reviews.index');
+    Route::post('reviews/{review}/reply', [Owner\ReviewController::class, 'reply'])->name('reviews.reply');
+    Route::post('reviews/{review}/report', [Owner\ReviewController::class, 'report'])->name('reviews.report');
 
     Route::get('money', [Owner\MoneyController::class, 'index'])->name('money.index');
     Route::put('money/account', [Owner\MoneyController::class, 'updateAccount'])->middleware('throttle:10,1')->name('payout-account.update');
@@ -140,6 +147,13 @@ Route::middleware(['auth', 'role:moderator,super_admin'])->prefix('admin')->name
         Route::get('commissions/{commission}', [Admin\CommissionController::class, 'show'])->name('commissions.show');
         Route::post('commissions/{commission}/paid', [Admin\CommissionController::class, 'paid'])->name('commissions.paid');
         Route::post('commissions/{commission}/waive', [Admin\CommissionController::class, 'waive'])->name('commissions.waive');
+    });
+
+    Route::middleware('can:reviews.moderate')->controller(Admin\ReviewController::class)->prefix('reviews')->name('reviews.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('{review}/keep', 'keep')->name('keep');
+        Route::post('{review}/remove', 'remove')->name('remove');
+        Route::post('{review}/restore', 'restore')->name('restore');
     });
 
     Route::resource('coupons', Admin\CouponController::class)->except(['show', 'destroy'])->middleware('can:coupons.manage');

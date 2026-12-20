@@ -75,6 +75,7 @@ class BookingController extends Controller
         $bookings = $request->user()->bookings()
             ->whereIn('status', $statuses)
             ->with(['venue.city', 'venue.cover', 'space', 'slot'])
+            ->withExists('review')
             ->orderBy('booking_date', $tab === 'upcoming' ? 'asc' : 'desc')
             ->paginate(10)
             ->withQueryString();
@@ -84,7 +85,7 @@ class BookingController extends Controller
     public function show(Booking $booking): View
     {
         Gate::authorize('view', $booking);
-        $booking->load(['venue.city', 'venue.owner.ownerProfile', 'space', 'slot', 'histories.changedBy', 'payments.refunds']);
+        $booking->load(['venue.city', 'venue.owner.ownerProfile', 'space', 'slot', 'histories.changedBy', 'payments.refunds', 'review.customer']);
 
         return view('bookings.show', ['booking' => $booking, 'offer' => Gate::allows('cancelPaid', $booking) ? $booking->refundOffer() : null]);
     }

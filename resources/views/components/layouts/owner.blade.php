@@ -14,7 +14,7 @@
         <x-sidebar-link :href="route('owner.calendar')" :active="request()->routeIs('owner.calendar')">Availability calendar</x-sidebar-link>
         <x-sidebar-link href="#">Messages and leads</x-sidebar-link>
         <x-sidebar-link :href="route('owner.money.index')" :active="request()->routeIs('owner.money.*')">Payouts and commission</x-sidebar-link>
-        <x-sidebar-link href="#">Reviews</x-sidebar-link>
+        <x-sidebar-link :href="route('owner.reviews.index')" :active="request()->routeIs('owner.reviews.*')">Reviews</x-sidebar-link>
         <x-sidebar-link :href="route('owner.profile.edit')" :active="request()->routeIs('owner.profile.*')">Business profile</x-sidebar-link>
     </x-slot:sidebar>
 

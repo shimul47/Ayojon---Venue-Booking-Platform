@@ -9,6 +9,7 @@ use App\Models\Commission;
 use App\Models\Payment;
 use App\Models\Payout;
 use App\Models\Permission;
+use App\Models\Review;
 use App\Models\Venue;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,6 +22,7 @@ class DashboardController extends Controller
 
         return view('admin.dashboard', [
             'pendingVenues' => $user->can('venues.moderate') ? Venue::where('status', VenueStatus::Pending)->count() : null,
+            'reportedReviews' => $user->can('reviews.moderate') ? Review::reported()->count() : null,
             'paymentsToCheck' => $user->can('refunds.manage') ? Payment::where('needs_attention', true)->count() : null,
             'readyPayouts' => $user->can('payouts.manage') ? Payout::where('status', PayoutStatus::Ready)->count() : null,
             'overdueCommissions' => $user->can('payouts.manage') ? Commission::overdue()->count() : null,
