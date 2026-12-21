@@ -1,0 +1,68 @@
+============================================================
+           AI USAGE DECLARATION
+============================================================
+
+Name: Md.Sohanur Rahman Shimul
+Student ID: 22299079
+Assignment: Final Project
+Date: 21/12/2026
+
+------------------------------------------------------------
+1. AI TOOLS USED (check all that apply)
+------------------------------------------------------------
+[ ] None
+[ ] ChatGPT
+[ ] GitHub Copilot
+[ ] Google Gemini
+[X] Claude
+[ ] Cursor
+[ ] Other: ________________
+
+------------------------------------------------------------
+2. PURPOSE OF AI USE (check all that apply)
+------------------------------------------------------------
+[X] Learning/understanding concepts
+[X] Debugging my code
+[X] Generating code snippets
+[ ] Writing text content
+[ ] Design/styling ideas
+[ ] Image generation
+[ ] Other: ________________
+
+------------------------------------------------------------
+3. DESCRIPTION OF AI USE
+------------------------------------------------------------
+I used Claude as a coding assistant throughout the development
+of Ayojon. It helped me plan
+the project in phases and implement features such as bookings,
+the down payment and commission logic, chat, admin pages,
+notifications, dashboards and CSV/PDF report exports. I also
+used it to debug errors and to explain Laravel concepts I was
+unsure about, so that I understood how each part works. It
+helped me keep the code organised into a consistent structure
+of controllers, models, views and routes. I reviewed, tested
+and adjusted all AI-generated code myself before adding it to
+the project.
+
+------------------------------------------------------------
+4. AI-ASSISTED SECTIONS
+------------------------------------------------------------
+List specific files/sections where AI helped significantly:
+
+File: _________________ Section: _________________
+File: _________________ Section: _________________
+File: _________________ Section: _________________
+
+------------------------------------------------------------
+5. DECLARATION
+------------------------------------------------------------
+I declare that:
+- This disclosure is complete and accurate
+- I understand all code in my submission
+- I can explain and modify my work if asked
+- I take full responsibility for my submission
+
+Signature: _______Shimul________
+Date: ______21/12/2026_________
+
+
