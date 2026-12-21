@@ -7,9 +7,9 @@
 @php
     $capacity = $venue->spaces->max('capacity_max');
     $modes = $venue->spaces->pluck('booking_mode')->unique()->map->label()->implode(', ');
-    // With an event date from the search, open the venue's calendar on that month.
+    // With an event date from the search, the calendar shows that month; the page still opens at the top.
     $url = $date
-        ? route('venues.show', ['venue' => $venue, 'month' => substr($date, 0, 7)]).'#availability'
+        ? route('venues.show', ['venue' => $venue, 'month' => substr($date, 0, 7)])
         : route('venues.show', $venue);
 @endphp
 
